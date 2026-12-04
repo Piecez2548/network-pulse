@@ -4,10 +4,13 @@
 # สร้างด้วย: packaging\build_exe.bat
 import os
 
+from PyInstaller.utils.hooks import collect_submodules
+
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 ICON = os.path.join(ROOT, "static", "netpulse.ico")
 DATAS = [(os.path.join(ROOT, "static"), "static")]
-HIDDEN = ["pyotp"]
+# scapy (ตัดเน็ตอุปกรณ์ในวง LAN) โหลดโมดูลย่อยแบบไดนามิก — ต้องระบุให้ PyInstaller เก็บมาด้วย
+HIDDEN = ["pyotp"] + collect_submodules("scapy.layers") + collect_submodules("scapy.arch")
 
 
 def analysis(script):
