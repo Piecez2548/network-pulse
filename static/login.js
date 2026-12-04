@@ -5,7 +5,13 @@
   const code = document.getElementById('code');
   const btn = document.getElementById('login-btn');
   const err = document.getElementById('login-error');
+  const pwToggle = document.getElementById('pw-toggle');
   let lockTimer = null;
+
+  pwToggle.addEventListener('click', () => {
+    pw.type = pw.type === 'password' ? 'text' : 'password';
+    pwToggle.classList.toggle('on', pw.type === 'text');
+  });
 
   const showError = (msg) => { err.textContent = msg; err.hidden = !msg; };
 
