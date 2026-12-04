@@ -20,9 +20,9 @@
     input::placeholder { color: #6d7d99; }
     input:focus { outline: none; }
 
-    /* พื้นหลังเต็มจอเสมอ ส่วนเนื้อหาวางตามแบบ 1672×941 ที่ขนาดจริง (1 หน่วยแบบ = 1px)
-       จึงซูมเบราว์เซอร์เพิ่ม/ลดได้ตามปกติ — 100% = ขนาดตามแบบ  ตำแหน่ง --dl/--dr/--dy มาจาก login.js */
-    #wrap { position: relative; width: 100%; min-height: 100vh; overflow: hidden; visibility: hidden;
+    /* พื้นหลังเต็มจอเสมอ เนื้อหาวางตามแบบ 1672×941 — login.js ตั้ง zoom ให้พอดีจอตอนซูม 100%
+       (ซูมของเบราว์เซอร์ยังเพิ่ม/ลดได้) และตั้งตำแหน่ง --dl/--dr/--dy */
+    #wrap { position: relative; width: 100%; overflow: hidden; visibility: hidden;
       --dl: 0px; --dr: 0px; --dy: 0px; --cl: 870px;
       background:
         radial-gradient(ellipse 900px 600px at calc(100% - 172px) calc(300px + var(--dy)), #0a1d44 0%, rgba(5, 11, 26, 0) 70%),

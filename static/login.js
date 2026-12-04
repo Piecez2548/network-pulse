@@ -76,32 +76,55 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !langMenu.hidden) { openMenu(false); langBtn.focus(); } });
 
   // ---------- จัดวาง ----------
-  // แบบออกแบบไว้ที่ 1672×941 และแสดงที่ขนาดจริง (ไม่ย่อ/ขยายตามจอ) เพื่อให้ซูมของเบราว์เซอร์ใช้ได้ — 100% = ขนาดตามแบบ
-  // พื้นหลังยืดเต็มจอ ส่วนเนื้อหาวางกลางจอ ถ้าจอแคบกว่า SPLIT_MIN (หรือซูมมาก) แสดงเฉพาะการ์ด
+  // แบบออกแบบไว้ที่ 1672×941  ที่ซูม 100% ย่อ/ขยายทั้งหน้าให้พอดีจอ (ใช้ CSS zoom กับ #wrap)
+  // ส่วนซูมของเบราว์เซอร์ยังใช้ได้: คำนวณขนาดจอ "ตอน 100%" แล้วคูณซูมของเบราว์เซอร์กลับเข้าไป
+  // พื้นหลังยืดเต็มจอ เนื้อหาอยู่กลาง  จอแนวตั้ง/เล็ก หรือซูมมากจนที่ไม่พอ → แสดงเฉพาะการ์ด
   const W = 1672, H = 941, SPLIT_MIN = 1440, CARD = { x: 870, y: 62, w: 608, r: 194 };
+  const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
   const wrap = document.getElementById('wrap');
+
+  // ซูมของเบราว์เซอร์ (Chromium): outerWidth เป็นหน่วยจอ ไม่ขึ้นกับซูม แต่ innerWidth หดตามซูม
+  // ตรวจซ้ำด้วยความสูง (แถบเครื่องมือต้องสูง 0–250px) กันกรณีมีแถบด้านข้างเปิดอยู่แล้วเดาผิด
+  function browserZoom() {
+    if (!outerWidth || !innerWidth || !outerHeight) return 1;
+    const r = outerWidth / innerWidth;
+    let best = 1, err = Infinity;
+    for (const z of ZOOMS) {
+      const chrome = outerHeight - innerHeight * z;
+      const e = Math.abs(r - z) / z;
+      if (e < 0.04 && chrome >= -2 && chrome <= 250 && e < err) { best = z; err = e; }
+    }
+    return best;
+  }
+
   function fit(again = false) {
     const vw = document.documentElement.clientWidth, vh = innerHeight;
     if (!vw || !vh) return;
-    const narrow = vw < SPLIT_MIN;
-    wrap.classList.toggle('narrow', narrow);
+    const z = browserZoom();
+    const bw = vw * z, bh = vh * z;                           // ขนาดจอเมื่อซูม 100%
+    let s = Math.min(bw / W, bh / H);                          // สเกลที่ทำให้แบบพอดีจอตอน 100%
+    let narrow = bw < 900 || bw / bh < 1.15 || vw / s < SPLIT_MIN;
     const st = wrap.style;
+    wrap.classList.toggle('narrow', narrow);
+    st.zoom = '1';
+    const ch = form.getBoundingClientRect().height, pad = 12;  // ความสูงการ์ด (หน่วยแบบ)
+    if (narrow) s = Math.min(1, (bw - 2 * pad) / CARD.w, (bh - 2 * pad) / ch);
+    st.zoom = String(s);
+    const lw = vw / s, lh = vh / s;                            // ขนาดจอในหน่วยแบบ
     if (narrow) {
-      const ch = form.offsetHeight, pad = 12;
-      const s = Math.min((vw - 2 * pad) / CARD.w, 1);
-      const top = Math.max(pad, (vh - ch * s) / 2);
-      stage.style.transform = `translate(${(vw - CARD.w * s) / 2 - CARD.x * s}px, ${top - CARD.y * s}px) scale(${s})`;
+      const top = Math.max(pad, (lh - ch) / 2);
+      stage.style.transform = `translate(${(lw - CARD.w) / 2 - CARD.x}px, ${top - CARD.y}px)`;
       st.setProperty('--dl', '0px'); st.setProperty('--dr', '0px'); st.setProperty('--dy', '0px');
-      st.height = `${Math.max(vh, Math.ceil(top + ch * s + pad))}px`;
+      st.height = `${Math.max(lh, top + ch + pad)}px`;
     } else {
-      const extra = (vw - W) / 2;
-      const dl = Math.max(extra, -50);                        // ข้อความฝั่งซ้าย: กลางจอ แต่ไม่ชิดขอบเกินไป
-      const dr = vw - Math.max(extra + CARD.r, 40) - CARD.w - CARD.x; // การ์ด: เว้นขอบขวาอย่างน้อย 40px
-      const dy = Math.max((vh - H) / 2, -50);                 // จอเตี้ย: ตัดช่องว่างบน/ล่างได้ถึง 50px ก่อนจะเลื่อน
+      const extra = (lw - W) / 2;
+      const dl = Math.max(extra, -50);                         // ข้อความฝั่งซ้าย: กลางจอ แต่ไม่ชิดขอบเกินไป
+      const dr = lw - Math.max(extra + CARD.r, 40) - CARD.w - CARD.x; // การ์ด: เว้นขอบขวาอย่างน้อย 40
+      const dy = Math.max((lh - H) / 2, -50);                  // จอเตี้ย: ตัดช่องว่างบน/ล่างได้ถึง 50 ก่อนจะเลื่อน
       stage.style.transform = '';
       st.setProperty('--dl', `${dl}px`); st.setProperty('--dr', `${dr}px`); st.setProperty('--dy', `${dy}px`);
       st.setProperty('--cl', `${CARD.x + dr}px`);
-      st.height = `${Math.max(vh, Math.ceil(H + 2 * dy), Math.ceil(dy + CARD.y + form.offsetHeight + 12))}px`;
+      st.height = `${Math.max(lh, H + 2 * dy, dy + CARD.y + ch + 12)}px`;
     }
     wrap.classList.add('ready');
     // แถบเลื่อนแนวตั้งเพิ่งโผล่/หาย ทำให้ความกว้างเปลี่ยน — จัดใหม่อีกรอบ
