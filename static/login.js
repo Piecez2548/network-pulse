@@ -9,33 +9,106 @@
   const stage = document.getElementById('stage');
   let lockTimer = null;
 
-  // แบบหน้าจอออกแบบไว้ที่ 1672×941 — ย่อ/ขยายทั้งหน้าให้พอดีจอ จอแคบ/แนวตั้งแสดงเฉพาะการ์ด
-  const W = 1672, H = 941, CARD = { x: 870, y: 62, w: 608 };
+  // ---------- ภาษา ----------
+  const I18N = {
+    th: {
+      docTitle: 'Network Pulse เข้าสู่ระบบ', langLabel: 'เปลี่ยนภาษา',
+      head1: 'เข้าใจเครือข่าย', head2: 'เชื่อมต่ออย่างชาญฉลาด',
+      tagline: 'แพลตฟอร์มสำหรับวิเคราะห์ ตรวจสอบ และบริหารจัดการเครือข่ายของคุณแบบเรียลไทม์',
+      f1t: 'วิเคราะห์เรียลไทม์', f1d: 'ติดตามสถานะเครือข่ายแบบทันที',
+      f2t: 'ปลอดภัย มั่นใจ', f2d: 'เข้ารหัสข้อมูล และรองรับ 2FA',
+      f3t: 'ข้อมูลเชิงลึก', f3d: 'รายงานและกราฟที่เข้าใจง่าย',
+      title: 'เข้าสู่ระบบ', hint: 'ใส่รหัสผ่าน และรหัส 6 หลักจากแอป Authenticator',
+      pwLabel: 'รหัสผ่าน', pwPh: 'กรอกรหัสผ่านของคุณ', pwToggle: 'แสดง/ซ่อนรหัสผ่าน', otpLabel: 'รหัส 6 หลัก (TOTP)',
+      remember: 'จดจำฉัน', forgot: 'ลืมรหัสผ่าน?', submit: 'เข้าสู่ระบบ', or: 'หรือ',
+      wifi: 'เข้าสู่ระบบด้วย Wi-Fi ที่เชื่อถือได้', foot: 'การเชื่อมต่อของคุณปลอดภัยด้วยการเข้ารหัสระดับสูง',
+      forgotMsg: 'ตั้งรหัสใหม่ด้วย NetworkPulse-setup.exe บนเครื่องที่รันโปรแกรม',
+      wifiMsg: 'ยังไม่รองรับการเข้าสู่ระบบด้วย Wi-Fi ในเวอร์ชันนี้',
+      needPw: 'กรุณาใส่รหัสผ่าน', needCode: 'รหัส TOTP ต้องเป็นตัวเลข 6 หลัก', checking: 'กำลังตรวจสอบ…',
+      wait: 'รออีก', fail: 'เข้าสู่ระบบไม่สำเร็จ', noServer: 'ติดต่อเซิร์ฟเวอร์ไม่ได้',
+    },
+    en: {
+      docTitle: 'Network Pulse Sign in', langLabel: 'Change language',
+      head1: 'Understand your network', head2: 'Connect intelligently',
+      tagline: 'A platform to analyze, monitor and manage your network in real time',
+      f1t: 'Real-time analytics', f1d: 'Track your network status instantly',
+      f2t: 'Safe and secure', f2d: 'Encrypted data with 2FA support',
+      f3t: 'Deep insights', f3d: 'Reports and charts that are easy to read',
+      title: 'Sign in', hint: 'Enter your password and the 6-digit code from your authenticator',
+      pwLabel: 'Password', pwPh: 'Enter your password', pwToggle: 'Show/hide password', otpLabel: '6-digit code (TOTP)',
+      remember: 'Remember me', forgot: 'Forgot password?', submit: 'Sign in', or: 'or',
+      wifi: 'Sign in with trusted Wi-Fi', foot: 'Your connection is protected by strong encryption',
+      forgotMsg: 'Reset it with NetworkPulse-setup.exe on the computer running the app',
+      wifiMsg: 'Trusted Wi-Fi sign-in isn’t available in this version',
+      needPw: 'Please enter your password', needCode: 'The TOTP code must be 6 digits', checking: 'Checking…',
+      wait: 'Wait', fail: 'Sign-in failed', noServer: 'Can’t reach the server',
+      e401: 'Incorrect password or 6-digit code', e429: 'Too many attempts. Please wait and try again.',
+    },
+  };
+  let lang = localStorage.getItem('np-lang') === 'en' ? 'en' : 'th';
+  const t = (k) => I18N[lang][k] ?? I18N.th[k];
+  const langBtn = document.getElementById('lang-btn');
+  const langMenu = document.getElementById('lang-menu');
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.title = t('docTitle');
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+    langMenu.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === lang)));
+    if (!lockTimer) btn.textContent = t('submit');
+    err.hidden = true;
+    fit();
+  }
+  const openMenu = (open) => { langMenu.hidden = !open; langBtn.setAttribute('aria-expanded', String(open)); };
+  langBtn.addEventListener('click', (e) => { e.stopPropagation(); openMenu(langMenu.hidden); });
+  langMenu.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lang]');
+    if (!b) return;
+    lang = b.dataset.lang;
+    localStorage.setItem('np-lang', lang);
+    openMenu(false);
+    applyLang();
+    langBtn.focus();
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('#lang')) openMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !langMenu.hidden) { openMenu(false); langBtn.focus(); } });
+
+  // ---------- จัดวาง ----------
+  // แบบออกแบบไว้ที่ 1672×941 และแสดงที่ขนาดจริง (ไม่ย่อ/ขยายตามจอ) เพื่อให้ซูมของเบราว์เซอร์ใช้ได้ — 100% = ขนาดตามแบบ
+  // พื้นหลังยืดเต็มจอ ส่วนเนื้อหาวางกลางจอ ถ้าจอแคบกว่า SPLIT_MIN (หรือซูมมาก) แสดงเฉพาะการ์ด
+  const W = 1672, H = 941, SPLIT_MIN = 1440, CARD = { x: 870, y: 62, w: 608, r: 194 };
   const wrap = document.getElementById('wrap');
-  function fit() {
-    wrap.style.height = '';
-    const vw = wrap.clientWidth, vh = wrap.clientHeight;
+  function fit(again = false) {
+    const vw = document.documentElement.clientWidth, vh = innerHeight;
     if (!vw || !vh) return;
-    const narrow = vw / vh < 1.15 || vw < 720;
-    stage.classList.toggle('narrow', narrow);
-    let s, x, y;
+    const narrow = vw < SPLIT_MIN;
+    wrap.classList.toggle('narrow', narrow);
+    const st = wrap.style;
     if (narrow) {
       const ch = form.offsetHeight, pad = 12;
-      s = Math.min((vw - 2 * pad) / CARD.w, 1);
-      x = (vw - CARD.w * s) / 2 - CARD.x * s;
-      y = Math.max(pad, (vh - ch * s) / 2) - CARD.y * s;
-      if (ch * s + 2 * pad > vh) wrap.style.height = `${Math.ceil(ch * s + 2 * pad)}px`;
+      const s = Math.min((vw - 2 * pad) / CARD.w, 1);
+      const top = Math.max(pad, (vh - ch * s) / 2);
+      stage.style.transform = `translate(${(vw - CARD.w * s) / 2 - CARD.x * s}px, ${top - CARD.y * s}px) scale(${s})`;
+      st.setProperty('--dl', '0px'); st.setProperty('--dr', '0px'); st.setProperty('--dy', '0px');
+      st.height = `${Math.max(vh, Math.ceil(top + ch * s + pad))}px`;
     } else {
-      s = Math.min(vw / W, vh / H);
-      x = (vw - W * s) / 2;
-      y = (vh - H * s) / 2;
+      const extra = (vw - W) / 2;
+      const dl = Math.max(extra, -50);                        // ข้อความฝั่งซ้าย: กลางจอ แต่ไม่ชิดขอบเกินไป
+      const dr = vw - Math.max(extra + CARD.r, 40) - CARD.w - CARD.x; // การ์ด: เว้นขอบขวาอย่างน้อย 40px
+      const dy = Math.max((vh - H) / 2, -50);                 // จอเตี้ย: ตัดช่องว่างบน/ล่างได้ถึง 50px ก่อนจะเลื่อน
+      stage.style.transform = '';
+      st.setProperty('--dl', `${dl}px`); st.setProperty('--dr', `${dr}px`); st.setProperty('--dy', `${dy}px`);
+      st.setProperty('--cl', `${CARD.x + dr}px`);
+      st.height = `${Math.max(vh, Math.ceil(H + 2 * dy), Math.ceil(dy + CARD.y + form.offsetHeight + 12))}px`;
     }
-    stage.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
-    stage.classList.add('ready');
+    wrap.classList.add('ready');
+    // แถบเลื่อนแนวตั้งเพิ่งโผล่/หาย ทำให้ความกว้างเปลี่ยน — จัดใหม่อีกรอบ
+    if (!again && document.documentElement.clientWidth !== vw) fit(true);
   }
-  addEventListener('resize', fit);
-  fit();
-  if (document.fonts) document.fonts.ready.then(fit);
+  addEventListener('resize', () => fit());
+  if (document.fonts) document.fonts.ready.then(() => fit());
 
   pwToggle.addEventListener('click', () => {
     pw.type = pw.type === 'password' ? 'text' : 'password';
@@ -44,15 +117,15 @@
 
   const showError = (msg, info = false) => {
     err.textContent = msg; err.hidden = !msg; err.classList.toggle('info', info);
-    if (stage.classList.contains('narrow')) fit();
+    fit();
   };
 
   document.getElementById('forgot').addEventListener('click', (e) => {
     e.preventDefault();
-    showError('ตั้งรหัสใหม่ด้วย NetworkPulse-setup.exe บนเครื่องที่รันโปรแกรม', true);
+    showError(t('forgotMsg'), true);
   });
   document.getElementById('wifi-btn').addEventListener('click', () => {
-    showError('ยังไม่รองรับการเข้าสู่ระบบด้วย Wi-Fi ในเวอร์ชันนี้', true);
+    showError(t('wifiMsg'), true);
   });
 
   function lockFor(sec) {
@@ -60,8 +133,8 @@
     let left = sec;
     btn.disabled = true;
     const tick = () => {
-      if (left <= 0) { clearInterval(lockTimer); btn.disabled = false; btn.textContent = 'เข้าสู่ระบบ'; showError(''); return; }
-      btn.textContent = `รออีก ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (left <= 0) { clearInterval(lockTimer); lockTimer = null; btn.disabled = false; btn.textContent = t('submit'); showError(''); return; }
+      btn.textContent = `${t('wait')} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       left--;
     };
     tick();
@@ -76,10 +149,10 @@
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
-    if (!pw.value) { showError('กรุณาใส่รหัสผ่าน'); pw.focus(); return; }
-    if (!/^\d{6}$/.test(code.value)) { showError('รหัส TOTP ต้องเป็นตัวเลข 6 หลัก'); code.focus(); return; }
+    if (!pw.value) { showError(t('needPw')); pw.focus(); return; }
+    if (!/^\d{6}$/.test(code.value)) { showError(t('needCode')); code.focus(); return; }
     btn.disabled = true;
-    btn.textContent = 'กำลังตรวจสอบ…';
+    btn.textContent = t('checking');
     showError('');
     try {
       const r = await fetch('/api/login', {
@@ -89,16 +162,18 @@
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok) { location.replace('/'); return; }
-      showError(d.error || 'เข้าสู่ระบบไม่สำเร็จ');
+      showError(lang === 'th' ? (d.error || t('fail')) : (I18N.en[`e${r.status}`] || t('fail')));
       code.value = '';
       if (r.status === 429 && d.retry_after) { lockFor(d.retry_after); return; }
       code.focus();
     } catch (_) {
-      showError('ติดต่อเซิร์ฟเวอร์ไม่ได้');
+      showError(t('noServer'));
     }
     btn.disabled = false;
-    btn.textContent = 'เข้าสู่ระบบ';
+    btn.textContent = t('submit');
   });
+
+  applyLang();
 
   fetch('/api/auth-status').then((r) => r.json()).then((d) => {
     if (d.logged_in || !d.auth_enabled) location.replace('/');
