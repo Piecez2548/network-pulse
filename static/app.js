@@ -82,6 +82,21 @@ const KIND = {
   dns_down: { label: 'DNS ไม่ตอบ', title: 'DNS ของเครื่องไม่ตอบ', color: C.crit, dot: 'dot-crit' },
   dns_ok: { label: 'DNS ปกติ', title: 'DNS กลับมาตอบแล้ว', color: C.ok, dot: 'dot-ok' },
 };
+/** สถานะที่แสดงเป็นป้าย: crit=Critical, warn=Warning, ok=Resolved, nodata=No Data, info=Info */
+const EV_STATUS = {
+  crit: { cls: 'st-crit', label: 'Critical' }, warn: { cls: 'st-warn', label: 'Warning' },
+  ok: { cls: 'st-ok', label: 'Resolved' }, nodata: { cls: 'st-nodata', label: 'No Data' }, info: { cls: 'st-info', label: 'Info' },
+};
+function eventStatus(e) {
+  switch (e.kind) {
+    case 'down': case 'auth_lock': case 'dns_down': case 'error': return EV_STATUS.crit;
+    case 'high_latency': case 'new_device': return EV_STATUS.warn;
+    case 'wifi': return /ต่อกลับ/.test(e.message || '') ? EV_STATUS.ok : EV_STATUS.warn;
+    case 'up': case 'latency_ok': case 'dns_ok': return EV_STATUS.ok;
+    case 'gap': return EV_STATUS.nodata;
+    default: return EV_STATUS.info;
+  }
+}
 const QUIET_KINDS = new Set(['gap', 'auth', 'settings', 'speedtest', 'lan_scan']);  // แสดงเป็น toast เท่านั้น ไม่ส่ง Browser Notification
 const ALERT_KINDS = new Set(['down', 'high_latency', 'auth_lock', 'new_device', 'dns_down']);  // นับเป็น "ยังไม่ได้อ่าน" ที่กระดิ่ง
 const STATUS_TEXT = { online: 'Online', degraded: 'Degraded', offline: 'Offline', unknown: 'Unknown' };
@@ -457,6 +472,34 @@ function liveDatasets(startTs, { fill = false, fails = true } = {}) {
   return sets;
 }
 
+/* ---------- tooltip กลาง: ใส่ data-tip="ข้อความ" บน element ใดก็ได้ (hover หรือ focus) ---------- */
+const tipIcon = (text, label = 'คำอธิบาย') => `<span class="info" tabindex="0" role="img" aria-label="${label}" data-tip="${esc(text)}">i</span>`;
+(() => {
+  let tip = null;
+  const hide = () => { if (tip) tip.hidden = true; };
+  const show = (el) => {
+    const text = el.dataset.tip;
+    if (!text) return;
+    if (!tip) { tip = document.createElement('div'); tip.className = 'np-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    tip.textContent = text;
+    tip.hidden = false;
+    const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+    const r = el.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    const vw = window.innerWidth / z, vh = window.innerHeight / z;
+    let x = (r.left + r.width / 2) / z - tw / 2;
+    let y = r.bottom / z + 8;
+    if (y + th > vh - 8) y = r.top / z - th - 8;
+    tip.style.left = `${Math.max(8, Math.min(x, vw - tw - 8))}px`;
+    tip.style.top = `${Math.max(8, y)}px`;
+  };
+  document.addEventListener('mouseover', (e) => { const el = e.target.closest?.('[data-tip]'); if (el) show(el); else hide(); });
+  document.addEventListener('focusin', (e) => { const el = e.target.closest?.('[data-tip]'); if (el) show(el); });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('scroll', hide, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+})();
+
 /* ---------- notifications, toasts & bell ---------- */
 function toast(ev) {
   const k = KIND[ev.kind] || KIND.gap;
@@ -611,8 +654,10 @@ function tickClock() {
 function eventItem(e, unread = false) {
   const k = KIND[e.kind] || KIND.gap;
   const when = e.kind === 'gap' && e.ts_end ? `${fmtDT(e.ts)} – ${fmtClock(e.ts_end)}` : fmtDT(e.ts);
+  const st = eventStatus(e);
   return `<li class="${unread ? 'unread' : ''}"><span class="dot ${k.dot}"></span>
-    <div><div class="ev-msg" title="${esc(e.message)}">${esc(e.message)}</div><div class="ev-time">${when}</div></div></li>`;
+    <div><div class="ev-head"><span class="ev-badge ${st.cls}">${st.label}</span><span class="ev-time">${when}</span></div>
+    <div class="ev-msg" title="${esc(e.message)}">${esc(e.message)}</div></div></li>`;
 }
 function statePill(t) {
   if (t.state === 'down') return '<span class="pill pill-offline"><span class="dot"></span>Offline</span>';
@@ -759,16 +804,22 @@ PAGES.overview = () => {
   const KWIN = 600;        // เทียบ 10 นาทีล่าสุดกับ 10 นาทีก่อนหน้า
   const SPARK_STEP = 120;  // sparkline: ช่องละ 2 นาที ย้อนหลัง 1 ชม.
 
-  const deltaHtml = (cur, prev, { unit = 'ms', pp = false, lowerIsBetter = true, digits = 1 } = {}) => {
+  /* เปลี่ยนน้อยกว่าเกณฑ์ (minAbs และ minPct) ถือเป็นความผันผวนปกติ — แสดงสีเทา ไม่ใช่ดีขึ้น/แย่ลง */
+  const deltaHtml = (cur, prev, { unit = 'ms', pp = false, lowerIsBetter = true, digits = 1, minAbs = 0, minPct = 0, basis = '' } = {}) => {
     if (cur === null || prev === null || cur === undefined || prev === undefined) return '&nbsp;';
     const diff = cur - prev;
-    if (Math.abs(diff) < (pp ? 0.005 : 0.05)) return '= ไม่เปลี่ยนแปลง';
+    if (Math.abs(diff) < (pp ? 0.005 : 0.05)) return `<span class="norm" title="${basis}">= ไม่เปลี่ยนแปลง</span>`;
     const arrow = diff < 0 ? '▼' : '▲';
-    const cls = (diff < 0) === lowerIsBetter ? 'good' : 'bad';
     const sign = diff > 0 ? '+' : '';
-    const txt = pp ? `${sign}${diff.toFixed(2)}%` : `${sign}${diff.toFixed(digits)} ${unit}` + (prev ? ` (${sign}${(diff / prev * 100).toFixed(1)}%)` : '');
-    return `<span class="${cls}">${arrow} ${txt}</span>`;
+    const pct = prev ? diff / prev * 100 : null;
+    const normal = Math.abs(diff) < minAbs || (!pp && pct !== null && Math.abs(pct) < minPct);
+    const cls = normal ? 'norm' : (diff < 0) === lowerIsBetter ? 'good' : 'bad';
+    const txt = pp ? `${sign}${diff.toFixed(2)}%` : `${sign}${diff.toFixed(digits)} ${unit}` + (pct !== null ? ` (${sign}${pct.toFixed(1)}%)` : '');
+    const note = normal ? 'ผันผวนตามปกติ ยังไม่ถือว่าเปลี่ยนจริง' : cls === 'good' ? 'เปลี่ยนจริง — ดีขึ้น' : 'เปลี่ยนจริง — แย่ลง ควรตรวจสอบ';
+    return `<span class="${cls}" title="${basis}\n${note}">${arrow} ${txt}</span>`;
   };
+  const B10 = 'เทียบ 10 นาทีล่าสุด กับ 10 นาทีก่อนหน้า';
+  const B24 = 'เทียบ 24 ชม.ล่าสุด กับ 24 ชม.ก่อนหน้า';
 
   const kpiCard = (key, ic, label) => `
     <div class="card kcard" id="k-${key}">
@@ -789,6 +840,7 @@ PAGES.overview = () => {
     const d = card.querySelector('.js-d');
     d.innerHTML = deltaH;
     d.className = `kdelta js-d ${deltaH.includes('class="good"') ? 'good' : deltaH.includes('class="bad"') ? 'bad' : ''}`;
+    d.title = '';
     miniSpark(card.querySelector('.kspark'), spark, C.primary, sparkOpts);
   };
 
@@ -796,13 +848,13 @@ PAGES.overview = () => {
     const end = S.serverNow;
     const [prev, cur] = bucketStats(end - 2 * KWIN, KWIN, 2);
     const sp = bucketStats(end - 3600, SPARK_STEP, 3600 / SPARK_STEP);
-    setKpi('lat', cur.avg === null ? '—' : `${fmtMs(cur.avg)}<small>ms</small>`, deltaHtml(cur.avg, prev.avg),
+    setKpi('lat', cur.avg === null ? '—' : `${fmtMs(cur.avg)}<small>ms</small>`, deltaHtml(cur.avg, prev.avg, { minAbs: 5, minPct: 20, basis: B10 }),
       sp.map((c) => c.avg), {}, cur.avg !== null && cur.avg > thr() ? 'warn' : '');
-    setKpi('jit', cur.jitter === null ? '—' : `${cur.jitter.toFixed(1)}<small>ms</small>`, deltaHtml(cur.jitter, prev.jitter),
+    setKpi('jit', cur.jitter === null ? '—' : `${cur.jitter.toFixed(1)}<small>ms</small>`, deltaHtml(cur.jitter, prev.jitter, { minAbs: 3, minPct: 30, basis: B10 }),
       sp.map((c) => c.jitter), { minSpan: 0.5 });
     const lossTxt = cur.loss === null ? '—' : `${cur.loss.toFixed(2)}<small>%</small>`;
     const lossDelta = cur.loss === null ? '&nbsp;' : cur.loss === 0 && (prev.loss ?? 0) === 0 ? '= ไม่มีการสูญหาย'
-      : deltaHtml(cur.loss, prev.loss ?? 0, { pp: true });
+      : deltaHtml(cur.loss, prev.loss ?? 0, { pp: true, minAbs: 0.5, basis: B10 });
     setKpi('loss', lossTxt, lossDelta, sp.map((c) => c.loss), { minSpan: 2, floor: 0 }, cur.loss > 0 ? 'crit' : '');
     const gi = gwIdx();
     const gt = S.status?.targets?.[gi];
@@ -821,7 +873,7 @@ PAGES.overview = () => {
     const o = S.overview;
     if (!o) return;
     setKpi('up', o.uptime_24h === null ? '—' : `${o.uptime_24h.toFixed(2)}<small>%</small>`,
-      deltaHtml(o.uptime_24h, o.uptime_prev_24h, { pp: true, lowerIsBetter: false }),
+      deltaHtml(o.uptime_24h, o.uptime_prev_24h, { pp: true, lowerIsBetter: false, minAbs: 0.1, basis: B24 }),
       // เริ่มจากชั่วโมงแรกที่มีข้อมูล ไม่งั้นช่วงที่ยังไม่ได้เปิดโปรแกรมจะเป็นที่ว่าง
       (() => { const v = o.uptime_series.map((p) => p[1]); const f = v.findIndex((x) => x !== null); return f < 0 ? [] : v.slice(Math.min(f, v.length - 2)); })(),
       { minSpan: 0.5 }, o.uptime_24h !== null && o.uptime_24h < 99 ? 'warn' : '');
@@ -829,7 +881,24 @@ PAGES.overview = () => {
     tweenNum($('#ov-health'), h, (x) => `${x.toFixed(2)}%`);
     $('#ov-health-bar').style.width = `${h ?? 0}%`;
     $('#ov-health-bar').style.background = h === null || h >= 99 ? '' : h >= 95 ? C.warn : C.crit;
-    $('#ov-health-wrap').title = `สัดส่วนรอบที่ทุกเป้าหมายตอบและ latency ไม่เกิน ${thr()} ms\nนับเฉพาะเวลาที่โปรแกรมทำงาน (${fmtDur(o.monitored_sec_24h)} ใน 24 ชม.)`;
+    $('#ov-health-wrap').removeAttribute('title');
+    const gap = o.uptime_24h !== null && h !== null ? Math.max(0, o.uptime_24h - h) : null;
+    const hTip = `Health คือ % ของรอบการวัดใน 24 ชม. ที่ "ทุกอย่างปกติ": ทุกเป้าหมายตอบ และ latency ของเป้าหมายภายนอกไม่เกิน ${thr()} ms
+
+`
+      + `Uptime คือ % ของรอบที่ "ออกอินเทอร์เน็ตได้" (มีเป้าหมายภายนอกตอบอย่างน้อย 1 ตัว) ไม่สนใจว่าช้าหรือเร็ว
+
+`
+      + `Health จึงต่ำกว่าหรือเท่ากับ Uptime เสมอ` + (gap !== null ? ` — ตอนนี้ต่างกัน ${gap.toFixed(2)}% คือรอบที่ยังใช้เน็ตได้แต่ช้า/มีบางเป้าหมายไม่ตอบ` : '')
+      + `
+นับเฉพาะเวลาที่โปรแกรมทำงาน (${fmtDur(o.monitored_sec_24h)} ใน 24 ชม.)`;
+    const uTip = `Uptime (24 ชม.) = % ของรอบที่ออกอินเทอร์เน็ตได้ (มีเป้าหมายภายนอกตอบอย่างน้อย 1 ตัว)
+ต่างจาก Health ที่นับ "ความช้า" ด้วย
+ลูกศรเปรียบเทียบกับ 24 ชม.ก่อนหน้า`;
+    const ht = $('#ov-health-tip');
+    if (ht && ht.dataset.t !== hTip) { ht.dataset.t = hTip; ht.innerHTML = tipIcon(hTip, 'Health คำนวณจากอะไร'); }
+    const ul = $('#k-up .klabel');
+    if (ul && !ul.querySelector('.info')) ul.insertAdjacentHTML('beforeend', ' ' + tipIcon(uTip, 'Uptime คำนวณจากอะไร'));
   }
 
   function renderHero() {
@@ -990,7 +1059,7 @@ PAGES.overview = () => {
           <div class="hero-div"></div>
           <div class="health" id="ov-health-wrap">
             <div class="health-top">
-              <div><div class="health-label">Network Health (24 ชม.)</div><div class="health-val" id="ov-health">—</div></div>
+              <div><div class="health-label">Network Health (24 ชม.) <span id="ov-health-tip"></span></div><div class="health-val" id="ov-health">—</div></div>
               <svg class="health-ico" viewBox="0 0 52 36" aria-hidden="true"><path pathLength="100" d="M2 20h12l5-12 7 22 6-16 4 6h14"/></svg>
             </div>
             <div class="health-bar"><div id="ov-health-bar" style="width:0"></div></div>
@@ -1002,6 +1071,12 @@ PAGES.overview = () => {
           ${kpiCard('loss', 'loss', 'Packet Loss')}
           ${kpiCard('up', 'clock', 'Uptime (24 ชม.)')}
           ${kpiCard('resp', 'bolt', 'Response (เร็วสุด)')}
+        </div>
+        <div class="kpi-note">
+          <span>ตัวเลข ▲▼ เทียบ 10 นาทีล่าสุด กับ 10 นาทีก่อนหน้า (Uptime เทียบ 24 ชม.ล่าสุด กับ 24 ชม.ก่อนหน้า)</span>
+          <span class="lg"><b class="norm">เทา</b> = ผันผวนตามปกติ</span>
+          <span class="lg"><b class="good">เขียว</b> = ดีขึ้นจริง</span>
+          <span class="lg"><b class="bad">แดง</b> = แย่ลงจริง / ผิดปกติ</span>
         </div>
         <div class="grid row-mid">
           <div class="card" id="lm-card">
@@ -1033,7 +1108,7 @@ PAGES.overview = () => {
           </div>
           <div class="card">
             <div class="card-head">${cardTitle('list', 'เหตุการณ์ล่าสุด')}<a href="#/events" class="card-sub">ดูทั้งหมด →</a></div>
-            <ul class="ev-list one-line" id="ov-events"><div class="empty">กำลังโหลด…</div></ul>
+            <ul class="ev-list" id="ov-events"><div class="empty">กำลังโหลด…</div></ul>
           </div>
         </div>
         <div class="grid row-bot">
