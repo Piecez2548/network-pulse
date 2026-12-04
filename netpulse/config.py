@@ -10,6 +10,8 @@ FROZEN = bool(getattr(sys, "frozen", False))
 BASE_DIR = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES_DIR = getattr(sys, "_MEIPASS", BASE_DIR)
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+# คำสั่งตั้งรหัส/TOTP/LAN ที่แนะนำในข้อความ (รุ่น .exe ใช้ NetworkPulse-setup.exe แทน python)
+SETUP_CMD = "NetworkPulse-setup.exe" if FROZEN else "python setup_auth.py"
 
 DEFAULTS = {
     "host": "127.0.0.1",

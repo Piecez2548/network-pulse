@@ -16,7 +16,7 @@ from . import __version__, db, report, tools
 from . import netblock as netblock_mod
 from . import settings as settings_mod
 from .auth import COOKIE_NAME, is_lan_client
-from .config import CONFIG_PATH, DEFAULTS, RES_DIR
+from .config import CONFIG_PATH, DEFAULTS, RES_DIR, SETUP_CMD
 
 STATIC_DIR = os.path.join(RES_DIR, "static")
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -235,6 +235,7 @@ def make_handler(ctx):
             "session_days": cfg["session_days"],
             "lan": lan,
             "client_ip": h.client_address[0],
+            "setup_cmd": SETUP_CMD,
         }
 
     def api_auth_status(h, conn, qs):

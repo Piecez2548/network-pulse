@@ -178,6 +178,8 @@ class ServerTests(unittest.TestCase):
         r, raw = self.req("GET", "/api/config", cookie=cookie)
         self.assertEqual(r.status, 200)
         self.assertTrue(json.loads(raw)["auth_enabled"])
+        # ทดสอบรันจากซอร์ส → แนะนำคำสั่ง python (รุ่น .exe จะเป็น NetworkPulse-setup.exe)
+        self.assertEqual(json.loads(raw)["setup_cmd"], "python setup_auth.py")
         r, raw = self.req("GET", "/api/sessions", cookie=cookie)
         self.assertTrue(any(s["current"] for s in json.loads(raw)["sessions"]))
         r, _ = self.req("POST", "/api/logout", {}, cookie=cookie)

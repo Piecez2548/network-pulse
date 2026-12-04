@@ -7,7 +7,7 @@ import sys
 import time
 
 from netpulse.auth import Auth
-from netpulse.config import BASE_DIR, FROZEN, load_config
+from netpulse.config import BASE_DIR, FROZEN, SETUP_CMD, load_config
 from netpulse.diag import DiagSampler
 from netpulse.lanscan import send_arp
 from netpulse.netblock import NetBlocker
@@ -19,7 +19,6 @@ from netpulse.traffic import TrafficMeter
 
 LOG_PATH = os.path.join(BASE_DIR, "data", "netpulse.log")
 # คำสั่งที่แนะนำในข้อความ (รุ่น .exe ใช้ NetworkPulse-setup.exe แทน python)
-SETUP = "NetworkPulse-setup.exe" if FROZEN else "python setup_auth.py"
 AUTOSTART = "NetworkPulse-setup.exe autostart" if FROZEN else "python autostart.py"
 LOG_MAX_BYTES = 1_000_000
 
@@ -94,7 +93,7 @@ def main():
     diag.start()
     print(f"Network Pulse กำลังทำงาน → http://localhost:{cfg['port']}  (กด Ctrl+C เพื่อหยุด)", flush=True)
     if not auth.enabled:
-        print(f"ยังไม่ได้ตั้งรหัสผ่าน: เปิดได้เฉพาะเครื่องนี้โดยไม่ต้อง login — ตั้งรหัสด้วย  {SETUP}", flush=True)
+        print(f"ยังไม่ได้ตั้งรหัสผ่าน: เปิดได้เฉพาะเครื่องนี้โดยไม่ต้อง login — ตั้งรหัสด้วย  {SETUP_CMD}", flush=True)
     if cfg["lan_access"]:
         if auth.enabled:
             start_lan_listener(ctx)

@@ -1725,6 +1725,7 @@ PAGES.security = () => {
       const c = S.cfg;
       if (!c) { el.innerHTML = '<div class="card empty">โหลดข้อมูลไม่สำเร็จ</div>'; return; }
       const lan = c.lan;
+      const cmd = esc(c.setup_cmd || 'python setup_auth.py');
       const lanState = !lan.enabled ? '<span class="c-muted">ปิด</span>'
         : lan.bound ? '<span class="c-ok">เปิดอยู่</span>' : '<span class="c-warn">ยังเปิดไม่ได้</span>';
       el.innerHTML = `<div id="sec-root">
@@ -1736,7 +1737,7 @@ PAGES.security = () => {
             <div class="sec-row"><span class="k">อายุการเข้าสู่ระบบ</span><span class="mono">${c.session_days} วัน</span></div>
             <div class="sec-row"><span class="k">ใส่รหัสผิด</span><span>5 ครั้ง → ล็อก 15 นาที</span></div>
             <div class="sec-row"><span class="k">เปิดหน้านี้จาก</span><span class="mono">${esc(c.client_ip)}</span></div>
-            ${c.auth_enabled ? '' : `<div class="notice warn">ยังไม่ได้ตั้งรหัส — ตอนนี้เปิดได้เฉพาะเครื่องนี้โดยไม่ต้อง login<br>ตั้งรหัสโดยรันในโฟลเดอร์โปรแกรม:</div><div class="code-line mt">python setup_auth.py</div>`}
+            ${c.auth_enabled ? '' : `<div class="notice warn">ยังไม่ได้ตั้งรหัส — ตอนนี้เปิดได้เฉพาะเครื่องนี้โดยไม่ต้อง login<br>ตั้งรหัสโดยรันในโฟลเดอร์โปรแกรม:</div><div class="code-line mt">${cmd}</div>`}
           </div>
           <div class="card">
             <div class="card-head"><div class="card-title">เข้าจากมือถือ (Wi-Fi เดียวกัน)</div>${lanState}</div>
@@ -1749,7 +1750,7 @@ PAGES.security = () => {
                 <div class="c-muted">บนคอม: Edge/Chrome → เมนู → “ติดตั้งแอปนี้” จะได้หน้าต่างแยกของ Network Pulse</div>
               </div>`
               : lan.enabled ? `<div class="notice warn">${esc(lan.error || 'กำลังเปิด…')}</div>`
-              : `<p class="muted" style="margin:0;font-size:13px">ปิดอยู่ — เปิดได้หลังตั้งรหัสแล้ว โดยรัน:</p><div class="code-line mt">python setup_auth.py --lan on</div>
+              : `<p class="muted" style="margin:0;font-size:13px">ปิดอยู่ — เปิดได้หลังตั้งรหัสแล้ว โดยรัน:</p><div class="code-line mt">${cmd} --lan on</div>
                  <p class="muted" style="font-size:12px">แล้วเปิดโปรแกรมใหม่ · Windows อาจถามสิทธิ์ Firewall ครั้งแรก ให้อนุญาตเฉพาะ "Private network"</p>`}
           </div>
         </div>
@@ -1760,9 +1761,9 @@ PAGES.security = () => {
         </div>` : ''}
         <div class="card mt">
           <div class="card-head"><div class="card-title">คำสั่งที่ใช้บ่อย</div><div class="card-sub">รันในโฟลเดอร์โปรแกรม แล้วเปิดโปรแกรมใหม่</div></div>
-          <div class="sec-row"><span class="k">เปลี่ยนรหัสผ่าน</span><code class="mono">python setup_auth.py --password</code></div>
-          <div class="sec-row"><span class="k">เปลี่ยนมือถือ / ตั้ง TOTP ใหม่</span><code class="mono">python setup_auth.py --totp</code></div>
-          <div class="sec-row"><span class="k">เปิด/ปิดการเข้าจาก Wi-Fi</span><code class="mono">python setup_auth.py --lan on|off</code></div>
+          <div class="sec-row"><span class="k">เปลี่ยนรหัสผ่าน</span><code class="mono">${cmd} --password</code></div>
+          <div class="sec-row"><span class="k">เปลี่ยนมือถือ / ตั้ง TOTP ใหม่</span><code class="mono">${cmd} --totp</code></div>
+          <div class="sec-row"><span class="k">เปิด/ปิดการเข้าจาก Wi-Fi</span><code class="mono">${cmd} --lan on|off</code></div>
         </div></div>`;
       $('#sec-root').addEventListener('click', async (e) => {
         const b = e.target.closest('button');
@@ -1962,7 +1963,7 @@ PAGES.settings = () => {
           <div class="card"><div class="card-head"><div class="card-title">${GROUPS[2].title}</div><div class="card-sub">${GROUPS[2].sub}</div></div><div id="st-group-2"></div></div>
           <div class="card"><div class="card-head"><div class="card-title">แก้ได้ด้วยคำสั่งเท่านั้น</div><a href="#/security" class="card-sub">Security →</a></div>
             <div id="st-readonly"></div>
-            <p class="muted" style="font-size:12px;margin:10px 0 0">รหัสผ่าน, TOTP และการเปิดให้มือถือเข้า ต้องแก้ด้วย <span class="mono">setup_auth.py</span> บนคอมเครื่องนี้เท่านั้น เพื่อไม่ให้ใครที่ได้ session ไปแก้ได้</p>
+            <p class="muted" style="font-size:12px;margin:10px 0 0">รหัสผ่าน, TOTP และการเปิดให้มือถือเข้า ต้องแก้ด้วยคำสั่งบนคอมเครื่องนี้เท่านั้น (ดูหน้า Security) เพื่อไม่ให้ใครที่ได้ session ไปแก้ได้</p>
           </div>
         </div>
         <div class="savebar">
