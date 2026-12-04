@@ -120,6 +120,128 @@
     .lang-menu button span { font-size: 12px; color: #6d7d99; font-family: 'Inter', sans-serif; }
     .lang-menu button[aria-checked="true"] { color: #22e0ee; }
     .lang-menu button[aria-checked="true"] span { color: #22e0ee; }
+
+    /* ================= อนิเมชั่น ================= */
+    @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+    @keyframes up { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(40px) scale(.94); filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes fadeIn { from { opacity: 0; } }
+    @keyframes flow { to { stroke-dashoffset: -62; } }
+    @keyframes sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--sw, 8px)); } }
+    @keyframes comet { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: -120; } }
+    @keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+    @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes ripple { from { transform: scale(1); opacity: .7; } to { transform: scale(5); opacity: 0; } }
+    @keyframes nodePulse { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+    @keyframes beat { 0% { stroke-dashoffset: 100; } 40%, 62% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -100; } }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+    @keyframes spin { to { --ang: 360deg; } }
+    @keyframes breathe { 0%, 100% { box-shadow: 0 0 60px rgba(30, 120, 255, .28), inset 0 0 40px rgba(30, 120, 255, .08); }
+                         50% { box-shadow: 0 0 90px rgba(30, 150, 255, .42), inset 0 0 50px rgba(30, 120, 255, .14); } }
+    @keyframes badgeGlow { 0%, 100% { box-shadow: 0 0 24px rgba(34, 211, 238, .25); } 50% { box-shadow: 0 0 40px rgba(34, 211, 238, .55); } }
+    @keyframes ring { from { transform: scale(1); opacity: .6; } to { transform: scale(1.7); opacity: 0; } }
+    @keyframes shine { 0%, 70% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(320%) skewX(-20deg); } }
+    @keyframes gradMove { to { background-position: 200% 0; } }
+    @keyframes float { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: var(--o); } 85% { opacity: var(--o); }
+                       100% { transform: translate(var(--dx), -160px); opacity: 0; } }
+    @keyframes shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-8px); } 40%, 60% { transform: translateX(8px); } }
+    @keyframes leave { to { opacity: 0; transform: scale(.96) translateY(-12px); filter: blur(8px); } }
+    @keyframes arc { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    @keyframes icoGlow { 0%, 100% { box-shadow: 0 0 0 rgba(47, 196, 238, 0); border-color: #1b3a6e; } 50% { box-shadow: 0 0 22px rgba(47, 196, 238, .28); border-color: #2a6bb0; } }
+
+    /* เข้าฉาก: ไล่ทีละชิ้น */
+    .in { animation: up .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 110ms + 150ms); }
+    .card.in { animation: cardIn 1s cubic-bezier(.2, .8, .2, 1) .25s both; }
+    .card.live { animation: breathe 6s ease-in-out infinite; }
+    .card > .ci { animation: up .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--k, 0) * 45ms + 550ms); }
+    .waves, .net, .particles { animation: fadeIn 1.6s ease both; }
+
+    /* คลื่นจุดไหล + โยกเบาๆ + ดาวหางวิ่งตามเส้น */
+    .wv { animation: flow var(--sp, 3s) linear infinite, sway var(--sy, 9s) ease-in-out infinite; animation-delay: 0s, var(--sd, 0s); }
+    .comets { filter: drop-shadow(0 0 3px #27d3ff) drop-shadow(0 0 8px rgba(39, 211, 255, .6)); }
+    .comet { stroke-dasharray: 70 1050; stroke-dashoffset: 1000; animation: comet var(--cs, 5s) cubic-bezier(.45, 0, .55, 1) var(--cd, 0s) infinite; }
+    .tw { animation: twinkle var(--t, 3s) ease-in-out var(--td, 0s) infinite; }
+
+    /* เครือข่ายมุมขวา: ลากเส้นแล้วโหนดเต้น */
+    .nl { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s ease-out forwards; animation-delay: calc(var(--i, 0) * 180ms + 600ms); }
+    .nd { animation: nodePulse 2.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 400ms); }
+    .rp { fill: none; stroke: #3ea0ff; stroke-width: 1; transform-box: fill-box; transform-origin: center;
+      animation: ripple 3.2s ease-out infinite; animation-delay: calc(var(--i, 0) * 640ms + 1s); opacity: 0; }
+
+    /* โลโก้ ECG เต้น */
+    .ecg { stroke-dasharray: 100; animation: beat 2.8s ease-in-out infinite; }
+    .badge { position: relative; animation: badgeGlow 2.8s ease-in-out infinite; }
+    .badge::after { content: ""; position: absolute; inset: -1.5px; border-radius: 20px; border: 1.5px solid #22d3ee; pointer-events: none;
+      animation: ring 2.8s ease-out infinite; }
+
+    /* หัวข้อไล่แสง */
+    .headline .g1 { background-image: linear-gradient(90deg, #22d3ee, #4aa8ff, #9fe8ff, #22d3ee); background-size: 200% 100%; animation: shimmer 6s linear infinite; }
+    .headline .g2 { background-image: linear-gradient(90deg, #22d3ee, #6c7cf5, #b6a8ff, #22d3ee); background-size: 200% 100%; animation: shimmer 6s linear .6s infinite; }
+
+    /* การ์ด: ขอบแสงวิ่งรอบ + สปอตไลต์ตามเมาส์ */
+    .card::before { content: ""; position: absolute; inset: -1.5px; border-radius: 44px; padding: 1.5px; pointer-events: none;
+      background: conic-gradient(from var(--ang), transparent 0deg 240deg, rgba(34, 211, 238, .9) 300deg, rgba(91, 108, 245, .9) 330deg, transparent 360deg);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: spin 7s linear infinite; }
+    .card::after { content: ""; position: absolute; inset: 0; border-radius: 44px; pointer-events: none; opacity: 0; transition: opacity .4s;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%), rgba(56, 160, 255, .12), transparent 60%); }
+    .card:hover::after { opacity: 1; }
+    .card > * { position: relative; z-index: 1; }
+
+    /* ช่องกรอก */
+    .box { transition: border-color .2s, box-shadow .2s, transform .2s; }
+    .box:focus-within { transform: translateY(-1px); box-shadow: 0 0 0 3px rgba(34, 211, 238, .14), 0 0 26px rgba(34, 211, 238, .18); }
+    .box svg { transition: stroke .2s, transform .3s; }
+    .box:focus-within > svg:first-child { stroke: #22e0ee; transform: scale(1.12); }
+
+    /* ปุ่ม */
+    .btn { position: relative; overflow: hidden; background-image: linear-gradient(90deg, #14d6ec, #5b6cf5, #14d6ec); background-size: 200% 100%;
+      animation: gradMove 5s linear infinite; transition: filter .15s, box-shadow .2s, transform .15s; }
+    .btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); animation: shine 4.5s ease-in-out 2s infinite; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(40, 150, 255, .38); }
+    .btn:active:not(:disabled) { transform: translateY(0) scale(.985); }
+    .btn.loading::after { animation-duration: 1s; animation-delay: 0s; }
+    .btn-wifi { transition: border-color .2s, transform .15s, box-shadow .2s; }
+    .btn-wifi:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(42, 74, 133, .45); }
+    .btn-wifi:hover .a1 { animation: arc 1.2s ease-in-out .4s infinite; }
+    .btn-wifi:hover .a2 { animation: arc 1.2s ease-in-out .2s infinite; }
+    .btn-wifi:hover .a3 { animation: arc 1.2s ease-in-out infinite; }
+    .forgot { transition: color .2s, text-shadow .2s; }
+    .forgot:hover { text-shadow: 0 0 12px rgba(91, 140, 255, .6); }
+
+    /* ไอคอนฟีเจอร์ */
+    .feat-ico { animation: icoGlow 4.5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 1.5s); transition: transform .25s; }
+    .feat:hover .feat-ico { transform: translateY(-3px) scale(1.06); }
+    .feat-ico path, .feat-ico rect { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s ease-out forwards; animation-delay: calc(var(--i, 0) * 110ms + 700ms); }
+
+    /* ปุ่มภาษา */
+    .lang { animation: fadeIn 1s ease .8s both; }
+    .lang-btn svg { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+    .lang-btn:hover svg { transform: rotate(180deg); }
+    .lang-menu:not([hidden]) { animation: up .25s ease-out both; }
+
+    /* อนุภาคลอย */
+    .particles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .particles i { position: absolute; border-radius: 50%; background: #7fdcff; box-shadow: 0 0 6px #4dc9ff;
+      animation: float var(--d) linear var(--dl2) infinite; opacity: 0; }
+
+    /* พารัลแลกซ์ตามเมาส์ */
+    .waves, .net, .particles { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+    #wrap.parallax .waves { transform: translate(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -8px)); }
+    #wrap.parallax .net { transform: translate(calc(var(--px, 0) * 18px), calc(var(--py, 0) * 12px)); }
+    #wrap.parallax .particles { transform: translate(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px)); }
+
+    /* ผลลัพธ์ */
+    .card.live.shake { animation: shake .5s cubic-bezier(.36, .07, .19, .97) both; }
+    .err:not([hidden]) { animation: up .35s ease-out both; }
+    #wrap.leaving .stage, #wrap.leaving .waves, #wrap.leaving .net { animation: leave .45s ease-in forwards; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .nl, .feat-ico path, .feat-ico rect { stroke-dashoffset: 0 !important; }
+      .rp, .comets, .particles { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -129,22 +251,29 @@
       <linearGradient id="wg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1d6bff" stop-opacity="0.9"/><stop offset="1" stop-color="#27d3ff" stop-opacity="0.9"/></linearGradient>
     </defs>
     <g fill="none" stroke="url(#wg)" stroke-linecap="round" stroke-dasharray="1.2 5" vector-effect="non-scaling-stroke">
-      <path vector-effect="non-scaling-stroke" d="M0 560 C150 600 260 700 380 730 C520 765 620 640 700 610 C770 585 830 625 870 640" stroke-width="2"/>
-      <path vector-effect="non-scaling-stroke" d="M0 575 C150 615 260 715 380 745 C520 780 620 655 700 625 C770 600 830 640 870 655" stroke-width="2"/>
-      <path vector-effect="non-scaling-stroke" d="M0 590 C150 630 260 730 380 760 C520 795 620 670 700 640 C770 615 830 655 870 670" stroke-width="2"/>
-      <path vector-effect="non-scaling-stroke" d="M0 605 C150 645 260 745 380 775 C520 810 620 685 700 655 C770 630 830 670 870 685" stroke-width="2"/>
-      <path vector-effect="non-scaling-stroke" d="M0 620 C150 660 260 760 380 790 C520 825 620 700 700 670 C770 645 830 685 870 700" stroke-width="2"/>
-      <path vector-effect="non-scaling-stroke" d="M0 520 C120 560 230 650 340 690 C480 740 600 600 690 560 C760 530 820 580 870 600" stroke-width="1.5" opacity="0.6"/>
-      <path vector-effect="non-scaling-stroke" d="M0 660 C150 700 260 800 380 830 C520 865 620 740 700 710 C770 685 830 725 870 740" stroke-width="1.5" opacity="0.6"/>
+      <path class="wv" style="--sp:2.6s;--sy:9s;--sd:0s;--sw:7px" vector-effect="non-scaling-stroke" d="M0 560 C150 600 260 700 380 730 C520 765 620 640 700 610 C770 585 830 625 870 640" stroke-width="2"/>
+      <path class="wv" style="--sp:3s;--sy:10s;--sd:-2s;--sw:8px" vector-effect="non-scaling-stroke" d="M0 575 C150 615 260 715 380 745 C520 780 620 655 700 625 C770 600 830 640 870 655" stroke-width="2"/>
+      <path class="wv" style="--sp:2.8s;--sy:11s;--sd:-4s;--sw:9px" vector-effect="non-scaling-stroke" d="M0 590 C150 630 260 730 380 760 C520 795 620 670 700 640 C770 615 830 655 870 670" stroke-width="2"/>
+      <path class="wv" style="--sp:3.2s;--sy:10s;--sd:-6s;--sw:8px" vector-effect="non-scaling-stroke" d="M0 605 C150 645 260 745 380 775 C520 810 620 685 700 655 C770 630 830 670 870 685" stroke-width="2"/>
+      <path class="wv" style="--sp:2.7s;--sy:12s;--sd:-3s;--sw:10px" vector-effect="non-scaling-stroke" d="M0 620 C150 660 260 760 380 790 C520 825 620 700 700 670 C770 645 830 685 870 700" stroke-width="2"/>
+      <path class="wv" style="--sp:3.6s;--sy:13s;--sd:-5s;--sw:6px" vector-effect="non-scaling-stroke" d="M0 520 C120 560 230 650 340 690 C480 740 600 600 690 560 C760 530 820 580 870 600" stroke-width="1.5" opacity="0.6"/>
+      <path class="wv" style="--sp:3.4s;--sy:12s;--sd:-1s;--sw:11px" vector-effect="non-scaling-stroke" d="M0 660 C150 700 260 800 380 830 C520 865 620 740 700 710 C770 685 830 725 870 740" stroke-width="1.5" opacity="0.6"/>
     </g>
-    <g stroke="#4dc9ff" stroke-linecap="round"><path d="M285 709h0" stroke-width="4.4" vector-effect="non-scaling-stroke"/><path d="M530 735h0" stroke-width="4" vector-effect="non-scaling-stroke"/><path d="M741 702h0" stroke-width="4.8" vector-effect="non-scaling-stroke"/><path d="M640 640h0" stroke-width="3.6" vector-effect="non-scaling-stroke"/><path d="M410 620h0" stroke-width="3.2" vector-effect="non-scaling-stroke"/><path d="M170 780h0" stroke-width="3.6" vector-effect="non-scaling-stroke"/><path d="M60 520h0" stroke-width="3.2" vector-effect="non-scaling-stroke"/></g>
+    <g class="comets" fill="none" stroke="#8fe9ff" stroke-linecap="round">
+      <path class="comet" style="--cs:5.5s;--cd:0s" pathLength="1000" stroke-width="2.6" vector-effect="non-scaling-stroke" d="M0 560 C150 600 260 700 380 730 C520 765 620 640 700 610 C770 585 830 625 870 640"/>
+      <path class="comet" style="--cs:6.5s;--cd:1.8s" pathLength="1000" stroke-width="2.6" vector-effect="non-scaling-stroke" d="M0 590 C150 630 260 730 380 760 C520 795 620 670 700 640 C770 615 830 655 870 670"/>
+      <path class="comet" style="--cs:6s;--cd:3.4s" pathLength="1000" stroke-width="2.6" vector-effect="non-scaling-stroke" d="M0 620 C150 660 260 760 380 790 C520 825 620 700 700 670 C770 645 830 685 870 700"/>
+      <path class="comet" style="--cs:7.5s;--cd:.9s" pathLength="1000" stroke-width="2.6" vector-effect="non-scaling-stroke" d="M0 520 C120 560 230 650 340 690 C480 740 600 600 690 560 C760 530 820 580 870 600"/>
+    </g>
+    <g stroke="#4dc9ff" stroke-linecap="round"><path class="tw" style="--t:2.7s;--td:-0.7s" d="M285 709h0" stroke-width="4.4" vector-effect="non-scaling-stroke"/><path class="tw" style="--t:3.2s;--td:-1.4s" d="M530 735h0" stroke-width="4" vector-effect="non-scaling-stroke"/><path class="tw" style="--t:3.7s;--td:-2.1s" d="M741 702h0" stroke-width="4.8" vector-effect="non-scaling-stroke"/><path class="tw" style="--t:2.2s;--td:-2.8s" d="M640 640h0" stroke-width="3.6" vector-effect="non-scaling-stroke"/><path class="tw" style="--t:2.7s;--td:-3.5s" d="M410 620h0" stroke-width="3.2" vector-effect="non-scaling-stroke"/><path class="tw" style="--t:3.2s;--td:-4.2s" d="M170 780h0" stroke-width="3.6" vector-effect="non-scaling-stroke"/><path class="tw" style="--t:3.7s;--td:-4.9s" d="M60 520h0" stroke-width="3.2" vector-effect="non-scaling-stroke"/></g>
   </svg>
   <svg class="net left" aria-hidden="true" viewBox="1440 200 232 330">
     <g stroke="#2a6bff" stroke-width="1" opacity="0.55" fill="none">
-      <path d="M1478 400 L1531 335 L1638 283 L1612 222"/><path d="M1531 335 L1500 398 L1615 455"/><path d="M1500 398 L1560 520"/><path d="M1615 455 L1672 420"/><path d="M1638 283 L1672 250"/>
+      <path class="nl" style="--i:0" pathLength="1" d="M1478 400 L1531 335 L1638 283 L1612 222"/><path class="nl" style="--i:1" pathLength="1" d="M1531 335 L1500 398 L1615 455"/><path class="nl" style="--i:2" pathLength="1" d="M1500 398 L1560 520"/><path class="nl" style="--i:3" pathLength="1" d="M1615 455 L1672 420"/><path class="nl" style="--i:4" pathLength="1" d="M1638 283 L1672 250"/>
     </g>
-    <g fill="#3ea0ff"><circle cx="1531" cy="335" r="3"/><circle cx="1638" cy="283" r="3.5"/><circle cx="1500" cy="398" r="2.5"/><circle cx="1612" cy="222" r="2.5"/><circle cx="1615" cy="455" r="2.5"/></g>
+    <g><circle class="rp" style="--i:0" cx="1531" cy="335" r="3"/><circle class="rp" style="--i:1" cx="1638" cy="283" r="3.5"/><circle class="rp" style="--i:2" cx="1500" cy="398" r="2.5"/><circle class="rp" style="--i:3" cx="1612" cy="222" r="2.5"/><circle class="rp" style="--i:4" cx="1615" cy="455" r="2.5"/></g><g fill="#3ea0ff"><circle class="nd" style="--i:0" cx="1531" cy="335" r="3"/><circle class="nd" style="--i:1" cx="1638" cy="283" r="3.5"/><circle class="nd" style="--i:2" cx="1500" cy="398" r="2.5"/><circle class="nd" style="--i:3" cx="1612" cy="222" r="2.5"/><circle class="nd" style="--i:4" cx="1615" cy="455" r="2.5"/></g>
   </svg>
+<div class="particles left" id="particles" aria-hidden="true"></div>
 <div class="lang" id="lang">
   <button type="button" class="lang-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" data-i18n-aria="langLabel" aria-label="เปลี่ยนภาษา">
     <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.7 3.9 5.9 3.9 9.5s-1.3 6.8-3.9 9.5c-2.6-2.7-3.9-5.9-3.9-9.5s1.3-6.8 3.9-9.5z"/></svg>
@@ -157,38 +286,38 @@
 <div class="stage" id="stage">
 
 
-  <div class="ab left L brand inter">
-    <svg aria-hidden="true" width="50" height="50" viewBox="0 0 50 50" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M1 27h10l5-16 9 30 7-22 4 8h12"/></svg>
+  <div class="ab left L brand inter in" style="--i:0">
+    <svg aria-hidden="true" width="50" height="50" viewBox="0 0 50 50" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path opacity=".3" d="M1 27h10l5-16 9 30 7-22 4 8h12"/><path class="ecg" pathLength="100" d="M1 27h10l5-16 9 30 7-22 4 8h12"/></svg>
     <div>
       <div class="brand-name">Network Pulse</div>
       <div class="brand-sub">Network Intelligence</div>
     </div>
   </div>
 
-  <h2 class="ab left L headline"><span class="g1" data-i18n="head1">เข้าใจเครือข่าย</span><br><span class="g2" data-i18n="head2">เชื่อมต่ออย่างชาญฉลาด</span></h2>
+  <h2 class="ab left L headline in" style="--i:1"><span class="g1" data-i18n="head1">เข้าใจเครือข่าย</span><br><span class="g2" data-i18n="head2">เชื่อมต่ออย่างชาญฉลาด</span></h2>
 
-  <p class="ab left L tagline" data-i18n="tagline">แพลตฟอร์มสำหรับวิเคราะห์ ตรวจสอบ และบริหารจัดการเครือข่ายของคุณแบบเรียลไทม์</p>
+  <p class="ab left L tagline in" style="--i:2" data-i18n="tagline">แพลตฟอร์มสำหรับวิเคราะห์ ตรวจสอบ และบริหารจัดการเครือข่ายของคุณแบบเรียลไทม์</p>
 
   <div class="ab left L features">
-    <div class="feat">
-      <div class="feat-ico"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#2fc4ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h7l4-11 6 20 5-15 3 6h5"/></svg></div>
+    <div class="feat in" style="--i:3">
+      <div class="feat-ico" style="--i:0"><svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#2fc4ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M3 19h7l4-11 6 20 5-15 3 6h5"/></svg></div>
       <div><div class="feat-t" data-i18n="f1t">วิเคราะห์เรียลไทม์</div><div class="feat-d" data-i18n="f1d">ติดตามสถานะเครือข่ายแบบทันที</div></div>
     </div>
-    <div class="feat">
-      <div class="feat-ico"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#2fc4ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l11 4v9c0 8-5 12-11 15C11 28 6 24 6 16V7z"/><path d="M12 17l4 4 7-8"/></svg></div>
+    <div class="feat in" style="--i:4">
+      <div class="feat-ico" style="--i:1"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#2fc4ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M17 3l11 4v9c0 8-5 12-11 15C11 28 6 24 6 16V7z"/><path pathLength="1" d="M12 17l4 4 7-8"/></svg></div>
       <div><div class="feat-t" data-i18n="f2t">ปลอดภัย มั่นใจ</div><div class="feat-d" data-i18n="f2d">เข้ารหัสข้อมูล และรองรับ 2FA</div></div>
     </div>
-    <div class="feat">
-      <div class="feat-ico"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#2fc4ee" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="17" width="5" height="12"/><rect x="14.5" y="6" width="5" height="23"/><rect x="24" y="12" width="5" height="17"/></svg></div>
+    <div class="feat in" style="--i:5">
+      <div class="feat-ico" style="--i:2"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#2fc4ee" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect pathLength="1" x="5" y="17" width="5" height="12"/><rect pathLength="1" x="14.5" y="6" width="5" height="23"/><rect pathLength="1" x="24" y="12" width="5" height="17"/></svg></div>
       <div><div class="feat-t" data-i18n="f3t">ข้อมูลเชิงลึก</div><div class="feat-d" data-i18n="f3d">รายงานและกราฟที่เข้าใจง่าย</div></div>
     </div>
   </div>
 
-  <div class="ab left L copy inter">© 2024 Network Pulse. All rights reserved.</div>
+  <div class="ab left L copy inter in" style="--i:7">© 2024 Network Pulse. All rights reserved.</div>
 
-  <form class="ab R card" id="login-form" autocomplete="on" novalidate>
+  <form class="ab R card in" id="login-form" autocomplete="on" novalidate>
     <div class="badge">
-      <svg aria-hidden="true" width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#22e0ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28h11l6-17 10 30 7-22 4 9h6"/></svg>
+      <svg aria-hidden="true" width="52" height="52" viewBox="0 0 52 52" fill="none" stroke="#22e0ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path opacity=".3" d="M4 28h11l6-17 10 30 7-22 4 9h6"/><path class="ecg" pathLength="100" d="M4 28h11l6-17 10 30 7-22 4 9h6"/></svg>
     </div>
     <div class="c-name inter">Network Pulse</div>
     <div class="c-sub inter">Network Intelligence</div>
@@ -221,7 +350,7 @@
     <div class="or"><i></i><span data-i18n="or">หรือ</span><i></i></div>
 
     <button type="button" class="btn-wifi" id="wifi-btn">
-      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#dfe7f7" stroke-width="1.6" stroke-linecap="round"><path d="M2 8.5a13 13 0 0118 0M5 12a8.5 8.5 0 0112 0M8 15.3a4 4 0 016 0"/><circle cx="11" cy="18.5" r="1" fill="#dfe7f7"/></svg><span data-i18n="wifi">เข้าสู่ระบบด้วย Wi-Fi ที่เชื่อถือได้</span></button>
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#dfe7f7" stroke-width="1.6" stroke-linecap="round"><path class="a1" d="M2 8.5a13 13 0 0118 0"/><path class="a2" d="M5 12a8.5 8.5 0 0112 0"/><path class="a3" d="M8 15.3a4 4 0 016 0"/><circle cx="11" cy="18.5" r="1" fill="#dfe7f7"/></svg><span data-i18n="wifi">เข้าสู่ระบบด้วย Wi-Fi ที่เชื่อถือได้</span></button>
 
     <div class="foot">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#c6d1e6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2l6.5 2.4v5c0 4.2-2.8 6.6-6.5 8.1-3.7-1.5-6.5-3.9-6.5-8.1v-5z"/><path d="M7 10l2.2 2.2L13 8"/></svg><span data-i18n="foot">การเชื่อมต่อของคุณปลอดภัยด้วยการเข้ารหัสระดับสูง</span></div>

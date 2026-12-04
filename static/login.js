@@ -133,6 +133,51 @@
   addEventListener('resize', () => fit());
   if (document.fonts) document.fonts.ready.then(() => fit());
 
+  // ---------- อนิเมชั่น ----------
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  [...form.children].forEach((el, k) => { el.classList.add('ci'); el.style.setProperty('--k', k); });
+  if (!calm) {
+    // อนุภาคลอยขึ้นช้าๆ ทั่วจอ
+    const box = document.getElementById('particles');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    for (let k = 0; k < 42; k++) {
+      const p = document.createElement('i');
+      const size = rnd(1, 3.2);
+      p.style.cssText = `left:${rnd(0, 100)}%;top:${rnd(8, 104)}%;width:${size}px;height:${size}px;` +
+        `--d:${rnd(12, 26)}s;--dl2:-${rnd(0, 26)}s;--dx:${rnd(-40, 40)}px;--o:${rnd(.25, .8)}`;
+      box.appendChild(p);
+    }
+    // พารัลแลกซ์ + สปอตไลต์บนการ์ดตามเมาส์ (เฉพาะเมาส์จริง)
+    if (matchMedia('(pointer: fine)').matches) {
+      let raf = 0, ev = null;
+      addEventListener('pointermove', (e) => {
+        ev = e;
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          wrap.classList.add('parallax');
+          wrap.style.setProperty('--px', (ev.clientX / innerWidth * 2 - 1).toFixed(3));
+          wrap.style.setProperty('--py', (ev.clientY / innerHeight * 2 - 1).toFixed(3));
+          const r = form.getBoundingClientRect();
+          form.style.setProperty('--mx', `${((ev.clientX - r.left) / r.width * 100).toFixed(1)}%`);
+          form.style.setProperty('--my', `${((ev.clientY - r.top) / r.height * 100).toFixed(1)}%`);
+        });
+      }, { passive: true });
+    }
+  }
+  function shake() {
+    if (calm || !form.classList.contains('live')) return;
+    form.classList.remove('shake');
+    void form.offsetWidth;          // เริ่มอนิเมชั่นใหม่
+    form.classList.add('shake');
+  }
+  form.addEventListener('animationend', (e) => {
+    if (e.target !== form) return;
+    if (e.animationName === 'cardIn') form.classList.replace('in', 'live');   // เข้าฉากเสร็จ → เรืองแสงเป็นจังหวะ
+    if (e.animationName === 'shake') form.classList.remove('shake');
+  });
+  if (calm) form.classList.replace('in', 'live');
+
   pwToggle.addEventListener('click', () => {
     pw.type = pw.type === 'password' ? 'text' : 'password';
     pwToggle.classList.toggle('on', pw.type === 'text');
@@ -172,9 +217,10 @@
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
-    if (!pw.value) { showError(t('needPw')); pw.focus(); return; }
-    if (!/^\d{6}$/.test(code.value)) { showError(t('needCode')); code.focus(); return; }
+    if (!pw.value) { showError(t('needPw')); shake(); pw.focus(); return; }
+    if (!/^\d{6}$/.test(code.value)) { showError(t('needCode')); shake(); code.focus(); return; }
     btn.disabled = true;
+    btn.classList.add('loading');
     btn.textContent = t('checking');
     showError('');
     try {
@@ -184,14 +230,22 @@
         body: JSON.stringify({ password: pw.value, code: code.value }),
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { location.replace('/'); return; }
+      if (r.ok) {
+        wrap.classList.add('leaving');
+        setTimeout(() => location.replace('/'), calm ? 0 : 420);
+        return;
+      }
       showError(lang === 'th' ? (d.error || t('fail')) : (I18N.en[`e${r.status}`] || t('fail')));
       code.value = '';
+      btn.classList.remove('loading');
+      shake();
       if (r.status === 429 && d.retry_after) { lockFor(d.retry_after); return; }
       code.focus();
     } catch (_) {
       showError(t('noServer'));
+      shake();
     }
+    btn.classList.remove('loading');
     btn.disabled = false;
     btn.textContent = t('submit');
   });
