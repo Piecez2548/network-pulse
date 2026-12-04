@@ -16,33 +16,33 @@
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body class="login-body login-split-body">
+  <svg class="login-wave" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="lw1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#41D8EF" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#A78BFA" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g class="login-wave-g">
+      <path d="M-80 640 C 240 540, 520 740, 820 630 S 1360 500, 1700 620 L 1700 900 L -80 900 Z" fill="url(#lw1)"/>
+      <path d="M-80 690 C 260 590, 560 780, 860 670 S 1400 540, 1720 660" fill="none" stroke="#41D8EF" stroke-opacity=".3" stroke-width="1.6"/>
+      <path d="M-80 740 C 300 660, 600 830, 900 730 S 1440 600, 1740 720" fill="none" stroke="#A78BFA" stroke-opacity=".2" stroke-width="1.4"/>
+      <path d="M-80 790 C 340 720, 640 880, 940 790 S 1480 660, 1760 780" fill="none" stroke="#41D8EF" stroke-opacity=".14" stroke-width="1.2"/>
+    </g>
+    <g class="login-net">
+      <circle cx="1360" cy="190" r="3" fill="#41D8EF" opacity=".7"/>
+      <circle cx="1480" cy="330" r="2.6" fill="#A78BFA" opacity=".6"/>
+      <circle cx="1250" cy="300" r="2.4" fill="#41D8EF" opacity=".5"/>
+      <circle cx="1540" cy="210" r="1.8" fill="#41D8EF" opacity=".45"/>
+      <circle cx="1400" cy="440" r="2" fill="#41D8EF" opacity=".4"/>
+      <line x1="1360" y1="190" x2="1250" y2="300" stroke="#41D8EF" stroke-opacity=".28" stroke-width="1"/>
+      <line x1="1360" y1="190" x2="1540" y2="210" stroke="#41D8EF" stroke-opacity=".22" stroke-width="1"/>
+      <line x1="1250" y1="300" x2="1480" y2="330" stroke="#41D8EF" stroke-opacity=".2" stroke-width="1"/>
+      <line x1="1480" y1="330" x2="1400" y2="440" stroke="#A78BFA" stroke-opacity=".18" stroke-width="1"/>
+    </g>
+  </svg>
   <div class="login-split">
     <aside class="login-left">
-      <svg class="login-wave" viewBox="0 0 700 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <linearGradient id="lw1" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#41D8EF" stop-opacity=".30"/>
-            <stop offset="1" stop-color="#A78BFA" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        <g class="login-wave-g">
-          <path d="M-60 620 C 120 540, 300 720, 460 620 S 760 520, 880 620 L 880 900 L -60 900 Z" fill="url(#lw1)"/>
-          <path d="M-60 660 C 140 580, 320 740, 480 650 S 780 560, 900 650" fill="none" stroke="#41D8EF" stroke-opacity=".35" stroke-width="1.6"/>
-          <path d="M-60 710 C 160 640, 340 790, 500 710 S 800 620, 920 710" fill="none" stroke="#A78BFA" stroke-opacity=".22" stroke-width="1.4"/>
-          <path d="M-60 760 C 180 700, 360 840, 520 760 S 820 680, 940 760" fill="none" stroke="#41D8EF" stroke-opacity=".16" stroke-width="1.2"/>
-        </g>
-        <g class="login-net">
-          <circle cx="120" cy="200" r="3" fill="#41D8EF" opacity=".7"/>
-          <circle cx="560" cy="150" r="2.6" fill="#A78BFA" opacity=".6"/>
-          <circle cx="410" cy="300" r="2.4" fill="#41D8EF" opacity=".5"/>
-          <circle cx="250" cy="110" r="1.8" fill="#41D8EF" opacity=".45"/>
-          <circle cx="620" cy="320" r="2" fill="#41D8EF" opacity=".4"/>
-          <line x1="120" y1="200" x2="410" y2="300" stroke="#41D8EF" stroke-opacity=".3" stroke-width="1"/>
-          <line x1="410" y1="300" x2="560" y2="150" stroke="#41D8EF" stroke-opacity=".22" stroke-width="1"/>
-          <line x1="120" y1="200" x2="250" y2="110" stroke="#41D8EF" stroke-opacity=".2" stroke-width="1"/>
-          <line x1="410" y1="300" x2="620" y2="320" stroke="#A78BFA" stroke-opacity=".18" stroke-width="1"/>
-        </g>
-      </svg>
       <div class="brand login-left-brand">
         <svg viewBox="0 0 40 32" class="brand-mark login-pulse" aria-hidden="true"><path d="M2 17h8l4-11 6 21 5-15 3 5h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div><div class="brand-name">Network Pulse</div><div class="brand-sub">Network Intelligence</div></div>
