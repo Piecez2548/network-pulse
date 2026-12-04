@@ -15,42 +15,90 @@
   <link rel="stylesheet" href="/static/vendor/fonts.css">
   <link rel="stylesheet" href="/static/app.css">
 </head>
-<body class="login-body">
-  <div class="login-glow" aria-hidden="true"></div>
-  <main class="login-wrap">
-    <form class="card login-card rise" id="login-form" autocomplete="on" novalidate>
-      <div class="login-brand">
-        <div class="login-badge">
-          <svg viewBox="0 0 40 32" class="brand-mark login-pulse" aria-hidden="true"><path d="M2 17h8l4-11 6 21 5-15 3 5h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-        <div class="brand-name">Network Pulse</div>
-        <div class="brand-sub">Network Intelligence</div>
+<body class="login-body login-split-body">
+  <div class="login-split">
+    <aside class="login-left">
+      <svg class="login-wave" viewBox="0 0 700 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="lw1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#41D8EF" stop-opacity=".32"/>
+            <stop offset="1" stop-color="#A78BFA" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g class="login-wave-g">
+          <path d="M-60 560 C 110 470, 260 660, 420 560 S 700 460, 830 560 L 830 900 L -60 900 Z" fill="url(#lw1)"/>
+          <path d="M-60 630 C 140 540, 300 710, 460 620 S 760 520, 870 620" fill="none" stroke="#41D8EF" stroke-opacity=".35" stroke-width="2"/>
+          <path d="M-60 700 C 160 630, 320 770, 480 690 S 780 600, 900 690" fill="none" stroke="#A78BFA" stroke-opacity=".2" stroke-width="1.6"/>
+          <circle cx="110" cy="190" r="3" fill="#41D8EF" opacity=".65"/>
+          <circle cx="560" cy="130" r="2.4" fill="#A78BFA" opacity=".55"/>
+          <circle cx="390" cy="270" r="2.2" fill="#41D8EF" opacity=".45"/>
+          <circle cx="250" cy="110" r="1.8" fill="#41D8EF" opacity=".4"/>
+          <line x1="110" y1="190" x2="390" y2="270" stroke="#41D8EF" stroke-opacity=".28" stroke-width="1"/>
+          <line x1="390" y1="270" x2="560" y2="130" stroke="#41D8EF" stroke-opacity=".2" stroke-width="1"/>
+          <line x1="110" y1="190" x2="250" y2="110" stroke="#41D8EF" stroke-opacity=".18" stroke-width="1"/>
+        </g>
+      </svg>
+      <div class="brand login-left-brand">
+        <svg viewBox="0 0 40 32" class="brand-mark login-pulse" aria-hidden="true"><path d="M2 17h8l4-11 6 21 5-15 3 5h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><div class="brand-name">Network Pulse</div><div class="brand-sub">Network Intelligence</div></div>
       </div>
-      <h1 class="login-title">เข้าสู่ระบบ</h1>
-      <p class="muted login-sub">ใส่รหัสผ่าน และรหัส 6 หลักจากแอป Authenticator</p>
+      <div class="login-left-mid">
+        <h2 class="login-headline">เข้าใจเครือข่าย<br><span class="grad">เชื่อมต่ออย่างชาญฉลาด</span></h2>
+        <p class="muted login-tagline">แพลตฟอร์มสำหรับวิเคราะห์ ตรวจสอบ และบริหารจัดการเครือข่ายของคุณแบบเรียลไทม์</p>
+        <ul class="login-features">
+          <li>
+            <div class="lf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-7 5 14 2.5-7H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><b>วิเคราะห์เรียลไทม์</b><span>ติดตามสถานะเครือข่ายแบบทันที</span></div>
+          </li>
+          <li>
+            <div class="lf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 3.2v5.3c0 5-3 9.2-7 10.5-4-1.3-7-5.5-7-10.5V5.2L12 2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+            <div><b>ปลอดภัย มั่นใจ</b><span>เข้ารหัสข้อมูล และรองรับ 2FA</span></div>
+          </li>
+          <li>
+            <div class="lf-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M11 20V4M18 20v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+            <div><b>ข้อมูลเชิงลึก</b><span>รายงานและกราฟที่เข้าใจง่าย</span></div>
+          </li>
+        </ul>
+      </div>
+      <div class="login-left-foot muted">© 2026 Network Pulse</div>
+    </aside>
+    <main class="login-right">
+      <div class="login-wrap">
+        <form class="card login-card rise" id="login-form" autocomplete="on" novalidate>
+          <div class="login-brand">
+            <div class="login-badge">
+              <svg viewBox="0 0 40 32" class="brand-mark login-pulse" aria-hidden="true"><path d="M2 17h8l4-11 6 21 5-15 3 5h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="brand-name">Network Pulse</div>
+            <div class="brand-sub">Network Intelligence</div>
+          </div>
+          <h1 class="login-title">เข้าสู่ระบบ</h1>
+          <p class="muted login-sub">ใส่รหัสผ่าน และรหัส 6 หลักจากแอป Authenticator</p>
 
-      <label class="field">
-        <span><svg class="field-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="10" width="14" height="10" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>รหัสผ่าน</span>
-        <div class="input-wrap">
-          <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
-          <button type="button" class="pw-toggle" id="pw-toggle" tabindex="-1" aria-label="แสดง/ซ่อนรหัสผ่าน">
-            <svg class="ico-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
-          </button>
-        </div>
-      </label>
-      <label class="field">
-        <span><svg class="field-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 3.2v5.3c0 5-3 9.2-7 10.5-4-1.3-7-5.5-7-10.5V5.2L12 2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>รหัส 6 หลัก (TOTP)</span>
-        <input type="text" id="code" name="code" class="mono otp-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
-      </label>
+          <label class="field">
+            <span><svg class="field-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="5" y="10" width="14" height="10" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>รหัสผ่าน</span>
+            <div class="input-wrap">
+              <input type="password" id="password" name="password" autocomplete="current-password" required autofocus>
+              <button type="button" class="pw-toggle" id="pw-toggle" tabindex="-1" aria-label="แสดง/ซ่อนรหัสผ่าน">
+                <svg class="ico-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              </button>
+            </div>
+          </label>
+          <label class="field">
+            <span><svg class="field-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 3.2v5.3c0 5-3 9.2-7 10.5-4-1.3-7-5.5-7-10.5V5.2L12 2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>รหัส 6 หลัก (TOTP)</span>
+            <input type="text" id="code" name="code" class="mono otp-input" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+          </label>
 
-      <div class="login-error" id="login-error" role="alert" hidden></div>
-      <button class="btn btn-primary" id="login-btn" type="submit">เข้าสู่ระบบ</button>
-      <p class="login-foot muted">
-        <svg class="ico-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="9" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        เข้าได้จากเครื่องนี้และอุปกรณ์ใน Wi-Fi เดียวกันเท่านั้น
-      </p>
-    </form>
-  </main>
+          <div class="login-error" id="login-error" role="alert" hidden></div>
+          <button class="btn btn-primary" id="login-btn" type="submit">เข้าสู่ระบบ</button>
+          <p class="login-foot muted">
+            <svg class="ico-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="9" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            เข้าได้จากเครื่องนี้และอุปกรณ์ใน Wi-Fi เดียวกันเท่านั้น
+          </p>
+        </form>
+      </div>
+    </main>
+  </div>
   <script src="/static/login.js"></script>
 </body>
 </html>
