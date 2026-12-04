@@ -9,6 +9,8 @@ import time
 from netpulse.auth import Auth
 from netpulse.config import BASE_DIR, FROZEN, load_config
 from netpulse.diag import DiagSampler
+from netpulse.lanscan import send_arp
+from netpulse.netblock import NetBlocker
 from netpulse.monitor import Monitor
 from netpulse.lanscan import LanScanner
 from netpulse.server import AppContext, detect_lan_ip, serve, start_lan_listener
@@ -72,7 +74,12 @@ def main():
     speed = SpeedTester(cfg)
     lan = LanScanner(cfg, detect_lan_ip)
     diag = DiagSampler(cfg)
-    ctx = AppContext(cfg, monitor, auth, traffic=traffic, speedtest=speed, lanscan=lan, diag=diag)
+
+    def _gateway_ip():
+        snap = monitor.snapshot()
+        return next((t["host"] for t in snap["targets"] if t["kind"] == "gateway"), None)
+    netblock = NetBlocker(_gateway_ip, send_arp)
+    ctx = AppContext(cfg, monitor, auth, traffic=traffic, speedtest=speed, lanscan=lan, diag=diag, netblock=netblock)
     try:
         httpd = serve(ctx, cfg["host"])
     except OSError as e:
@@ -103,6 +110,7 @@ def main():
         speed.stop()
         lan.stop()
         diag.stop()
+        netblock.stop_all()
         httpd.server_close()
 
 

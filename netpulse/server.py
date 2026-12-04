@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlparse
 import re
 
 from . import __version__, db, report, tools
+from . import netblock as netblock_mod
 from . import settings as settings_mod
 from .auth import COOKIE_NAME, is_lan_client
 from .config import CONFIG_PATH, DEFAULTS, RES_DIR
@@ -65,7 +66,8 @@ def detect_lan_ip(probe="8.8.8.8"):
 
 
 class AppContext:
-    def __init__(self, cfg, monitor, auth, config_path=CONFIG_PATH, traffic=None, speedtest=None, lanscan=None, diag=None):
+    def __init__(self, cfg, monitor, auth, config_path=CONFIG_PATH, traffic=None, speedtest=None, lanscan=None,
+                 diag=None, netblock=None):
         self.cfg = cfg
         self.monitor = monitor
         self.auth = auth
@@ -73,10 +75,12 @@ class AppContext:
         self.speedtest = speedtest
         self.lanscan = lanscan
         self.diag = diag
+        self.netblock = netblock
         self.config_path = config_path
         self.overview_cache = (0.0, None)
         self.running_targets = settings_mod.targets_signature(cfg["targets"])
         self.lan = {"enabled": cfg["lan_access"], "ip": None, "bound": False, "error": None}
+        self.netblock_available = netblock_mod.available() if netblock else (False, None)
 
     def allowed_hosts(self):
         hosts = {"localhost", "127.0.0.1", "[::1]"}
@@ -177,11 +181,14 @@ def make_handler(ctx):
 
     def api_devices(h, conn, qs):
         snap = monitor.snapshot()
+        blocked = ctx.netblock.status() if ctx.netblock else {}
         return {"status": ctx.lanscan.status() if ctx.lanscan else None,
                 "last_scan": db.lan_scan_last(conn), "devices": db.devices_list(conn),
                 "self_ip": detect_lan_ip(),
                 "gateway_ip": next((t["host"] for t in snap["targets"] if t["kind"] == "gateway"), None),
-                "interval_min": cfg["lan_scan_interval_min"]}
+                "interval_min": cfg["lan_scan_interval_min"],
+                "blocked": blocked,
+                "block_available": ctx.netblock_available if ctx.netblock else [False, "ไม่ได้เปิดใช้ฟีเจอร์นี้"]}
 
     def api_history(h, conn, qs):
         now = int(time.time())
@@ -366,12 +373,53 @@ def make_handler(ctx):
         known = body.get("known")
         if known is not None and not isinstance(known, bool):
             raise ApiError("known ต้องเป็น true/false")
-        if not db.device_update(conn, mac, name=name, known=known):
+        mine = body.get("mine")
+        if mine is not None and not isinstance(mine, bool):
+            raise ApiError("mine ต้องเป็น true/false")
+        if not db.device_update(conn, mac, name=name, known=known, mine=mine):
             raise ApiError("ไม่พบอุปกรณ์นี้", 404)
+        if mine is False and ctx.netblock and ctx.netblock.is_blocked(mac):
+            ctx.netblock.unblock(mac)  # เลิกทำเครื่องหมาย "ของฉัน" แล้ว ต้องเลิกบล็อกด้วย
         return 200, {"ok": True}, None
 
     def post_devices_delete(h, conn, body):
-        return 200, {"ok": True, "removed": db.device_delete(conn, _mac(body))}, None
+        mac = _mac(body)
+        if ctx.netblock and ctx.netblock.is_blocked(mac):
+            raise ApiError("กำลังตัดเน็ตอุปกรณ์นี้อยู่ — เลิกตัดก่อนจึงจะลบได้")
+        return 200, {"ok": True, "removed": db.device_delete(conn, mac)}, None
+
+    def post_devices_block(h, conn, body):
+        if not ctx.netblock:
+            raise ApiError("ไม่ได้เปิดใช้ฟีเจอร์นี้")
+        mac = _mac(body)
+        dev = db.device_get(conn, mac)
+        if not dev:
+            raise ApiError("ไม่พบอุปกรณ์นี้", 404)
+        if not dev["mine"]:
+            raise ApiError("ตัดเน็ตได้เฉพาะอุปกรณ์ที่ทำเครื่องหมายว่า \"ของฉัน\" เท่านั้น")
+        snap = monitor.snapshot()
+        gw_ip = next((t["host"] for t in snap["targets"] if t["kind"] == "gateway"), None)
+        if dev["ip"] in (detect_lan_ip(), gw_ip):
+            raise ApiError("ตัดเน็ตเครื่องนี้เองหรือ router ไม่ได้")
+        try:
+            started = ctx.netblock.block(mac, dev["ip"])
+        except RuntimeError as e:
+            raise ApiError(str(e))
+        if started:
+            db.add_event(conn, int(time.time()), "block",
+                         f"ตัดอินเทอร์เน็ต {dev['name'] or dev['ip']} ({dev['ip']})", target=mac)
+        return 200, {"ok": True}, None
+
+    def post_devices_unblock(h, conn, body):
+        if not ctx.netblock:
+            raise ApiError("ไม่ได้เปิดใช้ฟีเจอร์นี้")
+        mac = _mac(body)
+        dev = db.device_get(conn, mac)
+        stopped = ctx.netblock.unblock(mac)
+        if stopped:
+            label = f"{dev['name'] or dev['ip']} ({dev['ip']})" if dev else mac
+            db.add_event(conn, int(time.time()), "unblock", f"คืนอินเทอร์เน็ตให้ {label}", target=mac)
+        return 200, {"ok": True}, None
 
     get_routes = {"/api/live": api_live, "/api/history": api_history, "/api/events": api_events,
                   "/api/config": api_config, "/api/auth-status": api_auth_status,
@@ -384,7 +432,8 @@ def make_handler(ctx):
                    "/api/tools/ping": post_tool_ping, "/api/tools/trace": post_tool_trace,
                    "/api/tools/dns": post_tool_dns, "/api/tools/public-ip": post_tool_public_ip,
                    "/api/speedtest/run": post_speedtest_run, "/api/devices/scan": post_devices_scan,
-                   "/api/devices/update": post_devices_update, "/api/devices/delete": post_devices_delete}
+                   "/api/devices/update": post_devices_update, "/api/devices/delete": post_devices_delete,
+                   "/api/devices/block": post_devices_block, "/api/devices/unblock": post_devices_unblock}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "NetworkPulse/" + __version__

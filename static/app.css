@@ -660,6 +660,12 @@ select.date-in { font-family: var(--font-ui); }
 .dv-tag.t-gw { background: rgba(167, 139, 250, .15); color: var(--violet); }
 .dv-tag.t-new { background: var(--warn-bg); color: var(--warn); }
 .dv-tag.t-known { background: var(--ok-bg); color: var(--ok); }
+.dv-tag.t-mine { background: rgba(65, 216, 239, .15); color: var(--primary); }
+.dv-tag.t-blocked { background: rgba(240, 82, 110, .18); color: var(--crit); }
+.dv-note { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; margin-bottom: 12px;
+  background: rgba(240, 82, 110, .1); border: 1px solid rgba(240, 82, 110, .4); color: #F3B3BE; font-size: 13.5px; line-height: 1.6; }
+.dv-note svg { width: 22px; height: 22px; flex: none; stroke: var(--crit); fill: none; stroke-width: 2.2; stroke-linecap: round;
+  border: 2px solid var(--crit); border-radius: 50%; padding: 1px; }
 .dv-off td { color: var(--muted); }
 .dv-off td b { color: #9FB0C6; }
 .dv-name-in { width: 220px; padding: 5px 9px; }

@@ -1,3 +1,5 @@
 # Phase 1 ใช้แค่ไลบรารีในตัวของ Python
 # Phase 2 (login + TOTP)
 pyotp>=2.9
+# ตัดเน็ตอุปกรณ์ในวง LAN (ARP spoof) — ต้องติดตั้ง Npcap จาก https://npcap.com เพิ่มด้วย (ไดรเวอร์ดักแพ็กเก็ต)
+scapy>=2.5

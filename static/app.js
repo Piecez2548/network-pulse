@@ -81,6 +81,8 @@ const KIND = {
   wifi: { label: 'Wi-Fi', title: 'Wi-Fi เปลี่ยนสถานะ', color: C.warn, dot: 'dot-warn' },
   dns_down: { label: 'DNS ไม่ตอบ', title: 'DNS ของเครื่องไม่ตอบ', color: C.crit, dot: 'dot-crit' },
   dns_ok: { label: 'DNS ปกติ', title: 'DNS กลับมาตอบแล้ว', color: C.ok, dot: 'dot-ok' },
+  block: { label: 'ตัดเน็ต', title: 'ตัดอินเทอร์เน็ตอุปกรณ์', color: C.crit, dot: 'dot-crit' },
+  unblock: { label: 'คืนเน็ต', title: 'คืนอินเทอร์เน็ตให้อุปกรณ์', color: C.ok, dot: 'dot-ok' },
 };
 /** สถานะที่แสดงเป็นป้าย: crit=Critical, warn=Warning, ok=Resolved, nodata=No Data, info=Info */
 const EV_STATUS = {
@@ -89,10 +91,10 @@ const EV_STATUS = {
 };
 function eventStatus(e) {
   switch (e.kind) {
-    case 'down': case 'auth_lock': case 'dns_down': case 'error': return EV_STATUS.crit;
+    case 'down': case 'auth_lock': case 'dns_down': case 'error': case 'block': return EV_STATUS.crit;
     case 'high_latency': case 'new_device': return EV_STATUS.warn;
     case 'wifi': return /ต่อกลับ/.test(e.message || '') ? EV_STATUS.ok : EV_STATUS.warn;
-    case 'up': case 'latency_ok': case 'dns_ok': return EV_STATUS.ok;
+    case 'up': case 'latency_ok': case 'dns_ok': case 'unblock': return EV_STATUS.ok;
     case 'gap': return EV_STATUS.nodata;
     default: return EV_STATUS.info;
   }
@@ -2656,8 +2658,9 @@ function devicesPanel(isActive) {
         </div>
       </div>
       <div class="dv-warn" id="dv-warn" hidden></div>
+      <div class="dv-note" id="dv-block-note" hidden></div>
       <div class="dv-bar">
-        <div class="seg" id="dv-filter"><button data-f="all" class="active">ทั้งหมด</button><button data-f="online">ออนไลน์</button><button data-f="unknown">ยังไม่รู้จัก</button><button data-f="new">ใหม่ (24 ชม.)</button></div>
+        <div class="seg" id="dv-filter"><button data-f="all" class="active">ทั้งหมด</button><button data-f="online">ออนไลน์</button><button data-f="unknown">ยังไม่รู้จัก</button><button data-f="new">ใหม่ (24 ชม.)</button><button data-f="mine">ของฉัน</button></div>
         <span class="card-sub" id="dv-count"></span>
       </div>
       <div class="tbl-wrap dv-wrap"><table class="tbl" id="dv-table"></table></div>
@@ -2671,6 +2674,7 @@ function devicesPanel(isActive) {
       if (filter === 'online' && d.last_seen < last) return false;
       if (filter === 'unknown' && d.known) return false;
       if (filter === 'new' && now - d.first_seen > NEW_SEC) return false;
+      if (filter === 'mine' && !d.mine) return false;
       if (q && ![d.ip, d.mac, d.name, d.hostname].some((v) => (v || '').toLowerCase().includes(q))) return false;
       return true;
     });
@@ -2688,6 +2692,12 @@ function devicesPanel(isActive) {
         + (data.interval_min > 0 ? ` · สแกนอัตโนมัติทุก ${data.interval_min} นาที` : ' · สแกนอัตโนมัติ: ปิด')
         : 'ยังไม่เคยสแกน — กด “สแกนตอนนี้” เพื่อดูว่ามีอุปกรณ์อะไรต่ออยู่บ้าง';
     if (st.error && !running) $('#dv-sub').innerHTML += ` · <span class="c-crit">${esc(st.error)}</span>`;
+    const [blkOk, blkReason] = data.block_available || [false, null];
+    const blkNote = $('#dv-block-note');
+    if (!blkOk && blkReason) {
+      blkNote.hidden = false;
+      blkNote.innerHTML = `${icon('alert')}<div>ฟีเจอร์ "ตัดเน็ต" ยังใช้ไม่ได้: ${esc(blkReason)}</div>`;
+    } else { blkNote.hidden = true; }
     const big = ls && ls.found > 40;
     $('#dv-warn').hidden = !big;
     if (big) $('#dv-warn').innerHTML = `${icon('alert')}<div>วงนี้มีอุปกรณ์ ${ls.found} เครื่อง — น่าจะเป็นเครือข่ายของที่ทำงาน/มหาวิทยาลัย/หอพัก ไม่ใช่วงในบ้าน
@@ -2699,12 +2709,15 @@ function devicesPanel(isActive) {
     $('#dv-table').innerHTML = `<thead><tr><th></th><th>IP</th><th>ชื่อ</th><th>MAC</th><th>เห็นครั้งแรก</th><th>เห็นล่าสุด</th><th></th></tr></thead>
       <tbody>${list.length ? list.map((d) => {
         const online = d.last_seen >= last;
+        const blockedInfo = data.blocked?.[d.mac];
         const tags = [
           d.ip === data.self_ip ? '<span class="dv-tag t-self">เครื่องนี้</span>' : '',
           d.ip === data.gateway_ip ? '<span class="dv-tag t-gw">Router</span>' : '',
           now - d.first_seen <= NEW_SEC ? '<span class="dv-tag t-new">ใหม่</span>' : '',
           isRandom(d.mac) ? '<span class="dv-tag" title="MAC แบบสุ่ม — มักเป็นมือถือที่เปิด Private Wi-Fi Address">MAC สุ่ม</span>' : '',
           d.known ? '<span class="dv-tag t-known">รู้จักแล้ว</span>' : '',
+          d.mine ? '<span class="dv-tag t-mine" title="ตัดเน็ตได้เพราะทำเครื่องหมายว่าเป็นของฉัน">ของฉัน</span>' : '',
+          blockedInfo ? '<span class="dv-tag t-blocked" title="กำลังตัดอินเทอร์เน็ตอยู่">🚫 ตัดเน็ตอยู่</span>' : '',
         ].join('');
         const nameCell = editing === d.mac
           ? `<input class="inp dv-name-in" data-mac="${esc(d.mac)}" value="${esc(d.name || '')}" maxlength="40" placeholder="${esc(d.hostname || 'ตั้งชื่อ เช่น มือถือแม่')}">`
@@ -2716,6 +2729,10 @@ function devicesPanel(isActive) {
           <td class="dv-act">
             <button class="btn btn-sm" data-act="name" data-mac="${esc(d.mac)}">ตั้งชื่อ</button>
             <button class="btn btn-sm ${d.known ? 'on' : ''}" data-act="known" data-mac="${esc(d.mac)}" data-v="${d.known ? 0 : 1}">${d.known ? '✓ รู้จัก' : 'รู้จักแล้ว'}</button>
+            <button class="btn btn-sm ${d.mine ? 'on' : ''}" data-act="mine" data-mac="${esc(d.mac)}" data-v="${d.mine ? 0 : 1}" title="ทำเครื่องหมายว่าเป็นอุปกรณ์ของฉัน — เท่านั้นที่ตัดเน็ตได้">${d.mine ? '✓ ของฉัน' : 'เป็นของฉัน'}</button>
+            ${d.mine ? (blockedInfo
+              ? `<button class="btn btn-sm on" data-act="unblock" data-mac="${esc(d.mac)}">คืนเน็ต</button>`
+              : `<button class="btn btn-sm btn-danger" data-act="block" data-mac="${esc(d.mac)}" ${d.ip === data.self_ip || d.ip === data.gateway_ip ? 'disabled' : ''}>ตัดเน็ต</button>`) : ''}
             <button class="btn btn-sm btn-danger" data-act="del" data-mac="${esc(d.mac)}" title="ลบออกจากรายการ (ถ้ายังต่ออยู่จะกลับมาในการสแกนครั้งถัดไป)">ลบ</button>
           </td></tr>`;
       }).join('') : `<tr><td colspan="7" class="empty">${data.devices.length ? 'ไม่มีอุปกรณ์ที่ตรงกับตัวกรอง' : 'ยังไม่มีข้อมูล'}</td></tr>`}</tbody>`;
@@ -2761,6 +2778,9 @@ function devicesPanel(isActive) {
         const mac = b.dataset.mac;
         if (b.dataset.act === 'name') { editing = mac; render(); }
         else if (b.dataset.act === 'known') act(() => postJSON('/api/devices/update', { mac, known: b.dataset.v === '1' }));
+        else if (b.dataset.act === 'mine') act(() => postJSON('/api/devices/update', { mac, mine: b.dataset.v === '1' }));
+        else if (b.dataset.act === 'block' && confirm('ตัดอินเทอร์เน็ตอุปกรณ์นี้? (อุปกรณ์จะใช้เน็ตไม่ได้จนกว่าจะกด "คืนเน็ต")')) act(() => postJSON('/api/devices/block', { mac }));
+        else if (b.dataset.act === 'unblock') act(() => postJSON('/api/devices/unblock', { mac }));
         else if (b.dataset.act === 'del' && confirm(`ลบ ${mac} ออกจากรายการ?`)) act(() => postJSON('/api/devices/delete', { mac }));
       });
       tbl.addEventListener('keydown', (e) => {

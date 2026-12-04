@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS speedtests(
 CREATE INDEX IF NOT EXISTS idx_speedtests_ts ON speedtests(ts);
 CREATE TABLE IF NOT EXISTS devices(
     mac TEXT PRIMARY KEY, ip TEXT, hostname TEXT, name TEXT, known INTEGER NOT NULL DEFAULT 0,
+    mine INTEGER NOT NULL DEFAULT 0,
     first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS lan_scans(
     ts INTEGER PRIMARY KEY, subnet TEXT, found INTEGER NOT NULL, ms INTEGER);
@@ -49,7 +50,15 @@ def connect(path):
 
 def init(conn):
     conn.executescript(SCHEMA)
+    _migrate(conn)
     conn.commit()
+
+
+def _migrate(conn):
+    """เพิ่มคอลัมน์ใหม่ให้ฐานข้อมูลเก่า (ไฟล์ที่สร้างไว้ก่อนมีคอลัมน์นี้)"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(devices)")}
+    if "mine" not in cols:
+        conn.execute("ALTER TABLE devices ADD COLUMN mine INTEGER NOT NULL DEFAULT 0")
 
 
 def last_heartbeat(conn):
@@ -347,7 +356,7 @@ def last_event_before(conn, kinds, target, ts):
 
 
 # ---------- อุปกรณ์ในวง LAN ----------
-_DEV_COLS = ("mac", "ip", "hostname", "name", "known", "first_seen", "last_seen")
+_DEV_COLS = ("mac", "ip", "hostname", "name", "known", "mine", "first_seen", "last_seen")
 
 
 def devices_upsert(conn, now, found):
@@ -371,13 +380,20 @@ def devices_list(conn):
         f"SELECT {', '.join(_DEV_COLS)} FROM devices ORDER BY last_seen DESC, ip")]
 
 
-def device_update(conn, mac, name=None, known=None):
+def device_update(conn, mac, name=None, known=None, mine=None):
     with conn:
         if name is not None:
             conn.execute("UPDATE devices SET name = ? WHERE mac = ?", (name or None, mac))
         if known is not None:
             conn.execute("UPDATE devices SET known = ? WHERE mac = ?", (1 if known else 0, mac))
+        if mine is not None:
+            conn.execute("UPDATE devices SET mine = ? WHERE mac = ?", (1 if mine else 0, mac))
         return conn.execute("SELECT COUNT(*) FROM devices WHERE mac = ?", (mac,)).fetchone()[0]
+
+
+def device_get(conn, mac):
+    row = conn.execute(f"SELECT {', '.join(_DEV_COLS)} FROM devices WHERE mac = ?", (mac,)).fetchone()
+    return dict(zip(_DEV_COLS, row)) if row else None
 
 
 def device_delete(conn, mac):

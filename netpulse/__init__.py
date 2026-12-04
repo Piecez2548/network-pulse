@@ -1,2 +1,2 @@
 """Network Pulse — เฝ้าการเชื่อมต่ออินเทอร์เน็ตบน Windows"""
-__version__ = "1.3.1"
+__version__ = "1.3.2"
